@@ -8,15 +8,19 @@ run_config() {
     
     local current_dir="${NEXA_HOSTS_SYNC_DIR:-/mnt/c/wsl-hosts-sync}"
     local current_drive=$(echo "$current_dir" | cut -d'/' -f3)
+    local current_repo="${NEXA_REPO:-azrilsyamin/nova-nexa}"
+    local current_branch="${NEXA_BRANCH:-main}"
 
     nexa_header "NOVA NEXA - SETTINGS"
     echo -e "\n${YELLOW}Current Settings:${NC}"
     printf "  ${CYAN}%-25s${NC} %s\n" "Hosts Sync Directory:" "$current_dir"
+    printf "  ${CYAN}%-25s${NC} %s @ %s\n" "Update source:" "$current_repo" "$current_branch"
     echo ""
 
     echo -e "${YELLOW}What would you like to change?${NC}"
     printf "  ${GREEN}%-5s${NC} %-40s\n" "1)" "Change Hosts Sync drive letter"
     printf "  ${CYAN}%-5s${NC} %-40s\n" "2)" "DNS / NRPT status & setup instructions"
+    printf "  ${CYAN}%-5s${NC} %-40s\n" "3)" "Change update source (repo / branch)"
     printf "  ${WHITE}%-5s${NC} %-40s\n" "q)" "Cancel / Go back"
     echo ""
     read -p "Choose option: " choice
@@ -75,6 +79,37 @@ run_config() {
             echo -e "  2. Run: ${GREEN}powershell -ExecutionPolicy Bypass -File .\\install-nrpt-autorun.ps1${NC}"
             echo ""
             echo -e "${YELLOW}Manual refresh:${NC} ${GREEN}nexa dns${NC} (choose option 1)"
+            ;;
+        3)
+            echo -e "\n  ${CYAN}Update source controls which repo/branch 'nexa update' pulls from.${NC}"
+            echo -e "  Current: ${YELLOW}${current_repo} @ ${current_branch}${NC}"
+            echo ""
+            read -p "  GitHub repo (owner/name, or blank to keep): " new_repo
+            read -p "  Branch  (or tag,  or blank to keep): " new_branch
+
+            [ -z "$new_repo" ]   && new_repo="$current_repo"
+            [ -z "$new_branch" ] && new_branch="$current_branch"
+
+            # Write or update both keys in the config file.
+            if [ ! -f "$CONFIG_FILE" ]; then
+                mkdir -p "$(dirname "$CONFIG_FILE")"
+                printf 'NEXA_REPO="%s"\nNEXA_BRANCH="%s"\n' "$new_repo" "$new_branch" > "$CONFIG_FILE"
+            else
+                if grep -q "^NEXA_REPO=" "$CONFIG_FILE"; then
+                    sed -i "s|^NEXA_REPO=.*|NEXA_REPO=\"$new_repo\"|" "$CONFIG_FILE"
+                else
+                    echo "NEXA_REPO=\"$new_repo\"" >> "$CONFIG_FILE"
+                fi
+                if grep -q "^NEXA_BRANCH=" "$CONFIG_FILE"; then
+                    sed -i "s|^NEXA_BRANCH=.*|NEXA_BRANCH=\"$new_branch\"|" "$CONFIG_FILE"
+                else
+                    echo "NEXA_BRANCH=\"$new_branch\"" >> "$CONFIG_FILE"
+                fi
+            fi
+
+            source "$CONFIG_FILE"
+            echo -e "\n  ${GREEN}✓ Update source is now: ${NEXA_REPO} @ ${NEXA_BRANCH}${NC}"
+            echo -e "  ${YELLOW}Takes effect on next 'nexa update'.${NC}"
             ;;
         q|Q|"")
             echo "  Cancelled."

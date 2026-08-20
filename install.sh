@@ -24,11 +24,31 @@ NC='\033[0m'
 # Configuration
 INSTALL_DIR="/opt/nexa"
 BIN_LINK="/usr/local/bin/nexa"
-ZIP_URL="https://github.com/azrilsyamin/nova-nexa/archive/refs/heads/main.zip"
+
+# Source repository. Override to install from a fork or a different branch:
+#   NEXA_REPO=yourname/nova-nexa NEXA_BRANCH=testing bash install.sh
+#   curl -sSL <url> | NEXA_BRANCH=testing bash        (piped install)
+# The chosen source is recorded in ~/.config/nexa/config.sh so that
+# 'nexa update' keeps following the same branch.
+NEXA_REPO="${NEXA_REPO:-azrilsyamin/nova-nexa}"
+NEXA_BRANCH="${NEXA_BRANCH:-main}"
+# Version tags (v1.0.0, v2.1.3-rc1) live under refs/tags, everything else
+# is treated as a branch (refs/heads). This lets users pin to a tag too:
+#   NEXA_BRANCH=v1.1.0 bash install.sh
+# Branch names containing "/" (e.g. feature/x) are URL-encoded so the
+# GitHub archive endpoint resolves correctly.
+if [[ "$NEXA_BRANCH" =~ ^v[0-9] ]]; then
+    ZIP_URL="https://github.com/${NEXA_REPO}/archive/refs/tags/${NEXA_BRANCH}.zip"
+else
+    _branch_enc="${NEXA_BRANCH//\//%2F}"
+    ZIP_URL="https://github.com/${NEXA_REPO}/archive/refs/heads/${_branch_enc}.zip"
+fi
 
 echo -e "${BLUE}══════════════════════════════════════════${NC}"
 echo -e "${BLUE}          NOVA NEXA INSTALLER             ${NC}"
 echo -e "${BLUE}══════════════════════════════════════════${NC}"
+echo -e "${GREEN}Source : ${NEXA_REPO} @ ${NEXA_BRANCH}${NC}"
+[ "$NEXA_BRANCH" != "main" ] && echo -e "${YELLOW}Note   : installing from a non-default branch.${NC}"
 
 # 1. Basic Dependency Check for Installer
 echo -e "${GREEN}Checking for installer dependencies...${NC}"
@@ -138,7 +158,7 @@ if [ ! -f "$CONFIG_FILE" ]; then
     echo -e "${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
     echo -e "  Nova Nexa needs a shared folder on Windows to auto-sync"
     echo -e "  local domains to your Windows hosts file."
-    echo -e ""
+    echo ""
     echo -e "  A folder named ${GREEN}wsl-hosts-sync${NC} will be created on the"
     echo -e "  Windows drive you specify below."
     echo ""
@@ -153,10 +173,30 @@ if [ ! -f "$CONFIG_FILE" ]; then
 
 # Path to the WSL Hosts Sync folder (Windows-side bridge)
 NEXA_HOSTS_SYNC_DIR="/mnt/${drive_lower}/wsl-hosts-sync"
+
+# Source repository and branch for 'nexa update' — follows whatever you
+# installed from. Change here to retarget updates (e.g. to a fork or a
+# different branch) without reinstalling.
+NEXA_REPO="${NEXA_REPO}"
+NEXA_BRANCH="${NEXA_BRANCH}"
 EOF
 
     echo -e "  ${GREEN}✓ Config saved to $CONFIG_FILE${NC}"
     echo -e "  ${YELLOW}Remember: Create 'wsl-hosts-sync' folder on ${drive_letter}: in Windows.${NC}"
+else
+    # Config already exists (reinstall/upgrade) — keep the user's Hosts Sync
+    # setting, but make sure the update source reflects THIS installation.
+    if ! grep -q "^NEXA_REPO=" "$CONFIG_FILE"; then
+        echo "NEXA_REPO=\"${NEXA_REPO}\"" >> "$CONFIG_FILE"
+    else
+        sed -i "s|^NEXA_REPO=.*|NEXA_REPO=\"${NEXA_REPO}\"|" "$CONFIG_FILE"
+    fi
+    if ! grep -q "^NEXA_BRANCH=" "$CONFIG_FILE"; then
+        echo "NEXA_BRANCH=\"${NEXA_BRANCH}\"" >> "$CONFIG_FILE"
+    else
+        sed -i "s|^NEXA_BRANCH=.*|NEXA_BRANCH=\"${NEXA_BRANCH}\"|" "$CONFIG_FILE"
+    fi
+    echo -e "${GREEN}✓ Update source recorded: ${NEXA_REPO} @ ${NEXA_BRANCH}${NC}"
 fi
 
 # 7. Sudoers and Service Autostart Configuration

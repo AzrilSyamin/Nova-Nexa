@@ -1,10 +1,24 @@
 run_update() {
     local INSTALL_DIR="/opt/nexa"
-    local ZIP_URL="https://github.com/azrilsyamin/nova-nexa/archive/refs/heads/main.zip"
-    local TAGS_API="https://api.github.com/repos/azrilsyamin/nova-nexa/tags"
+    # Source repo/branch come from ~/.config/nexa/config.sh (set by the
+    # installer, editable there or via 'nexa config'). Defaults keep old
+    # behaviour: upstream main.
+    local REPO="${NEXA_REPO:-azrilsyamin/nova-nexa}"
+    local BRANCH="${NEXA_BRANCH:-main}"
+    # Values that look like version tags (v1.0.0, v2.1.3-rc1) live under
+    # refs/tags, everything else is treated as a branch (refs/heads).
+    # Branch names containing "/" are URL-encoded for the GitHub endpoint.
+    if [[ "$BRANCH" =~ ^v[0-9] ]]; then
+        local ZIP_URL="https://github.com/${REPO}/archive/refs/tags/${BRANCH}.zip"
+    else
+        local _branch_enc="${BRANCH//\//%2F}"
+        local ZIP_URL="https://github.com/${REPO}/archive/refs/heads/${_branch_enc}.zip"
+    fi
+    local TAGS_API="https://api.github.com/repos/${REPO}/tags"
 
     nexa_header "NOVA NEXA - UPDATE"
     echo -e "\n  Current version : ${YELLOW}${NEXA_VERSION:-unknown}${NC}"
+    echo -e "  Update source   : ${GREEN}${REPO} @ ${BRANCH}${NC}"
 
     # 1. Check internet first
     echo -e "  Checking internet connection..."

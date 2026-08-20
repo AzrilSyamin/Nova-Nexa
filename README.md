@@ -54,6 +54,22 @@ During installation, you will be prompted:
 - Press **`y`** if this is a fresh WSL2 instance and you need PHP, MySQL, Nginx, etc. installed.
 - Press **`n`** if your environment is already set up and you only want to install the `nexa` CLI tool.
 
+### Installing from a different branch, tag, or fork
+By default the installer pulls from `azrilsyamin/nova-nexa` @ `main`. You can override this with environment variables — useful for testing a branch before it ships:
+
+```bash
+# From another branch
+curl -sSL https://raw.githubusercontent.com/azrilsyamin/nova-nexa/main/install.sh | NEXA_BRANCH=testing bash
+
+# Pinned to a release tag
+curl -sSL https://raw.githubusercontent.com/azrilsyamin/nova-nexa/main/install.sh | NEXA_BRANCH=v1.1.0 bash
+
+# From a fork (branch names with "/" are supported)
+curl -sSL https://raw.githubusercontent.com/azrilsyamin/nova-nexa/main/install.sh | NEXA_REPO=yourname/nova-nexa NEXA_BRANCH=feature/x bash
+```
+
+The chosen source is saved to `~/.config/nexa/config.sh`, so `nexa update` keeps following that same branch/tag/fork — it will not silently fall back to `main`. You can retarget it anytime with `nexa config → Change update source`, or by editing the config file.
+
 ## 💻 Usage
 
 Simply type `nexa` in your terminal to open the interactive prompt:

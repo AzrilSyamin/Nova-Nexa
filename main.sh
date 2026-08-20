@@ -33,10 +33,11 @@ source "$BASE_DIR/commands/dns.sh"
 NEXA_CONFIG="$HOME/.config/nexa/config.sh"
 if [ -f "$NEXA_CONFIG" ]; then
     source "$NEXA_CONFIG"
-else
-    # Fallback to default if config not found
-    NEXA_HOSTS_SYNC_DIR="/mnt/c/wsl-hosts-sync"
 fi
+# Defaults for any setting missing from the config file (e.g. older installs).
+NEXA_HOSTS_SYNC_DIR="${NEXA_HOSTS_SYNC_DIR:-/mnt/c/wsl-hosts-sync}"
+NEXA_REPO="${NEXA_REPO:-azrilsyamin/nova-nexa}"
+NEXA_BRANCH="${NEXA_BRANCH:-main}"
 
 
 
