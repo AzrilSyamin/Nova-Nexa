@@ -15,17 +15,28 @@ NC='\033[0m'
 # ==============================================================================
 
 # ── 1. Nginx Configuration for JS/Node/Proxy ─────────────────────────────────
-# Usage: generate_nginx_js_conf <DOMAIN> <DEV_PORT> <CERTS_DIR>
+# Usage: generate_nginx_js_conf <DOMAIN> <DEV_PORT> <CERTS_DIR> [WILDCARD]
 generate_nginx_js_conf() {
     local DOMAIN=$1
     local DEV_PORT=$2
     local CERTS_DIR=$3
+    local WILDCARD=${4:-false}
+
+    if [ "$WILDCARD" = true ]; then
+        local SERVER_NAMES="${DOMAIN} *.${DOMAIN}"
+        local CERT_FILE="${CERTS_DIR}/${DOMAIN}-wildcard.pem"
+        local CERT_KEY="${CERTS_DIR}/${DOMAIN}-wildcard-key.pem"
+    else
+        local SERVER_NAMES="${DOMAIN}"
+        local CERT_FILE="${CERTS_DIR}/${DOMAIN}.pem"
+        local CERT_KEY="${CERTS_DIR}/${DOMAIN}-key.pem"
+    fi
 
     sudo bash -c "cat > /etc/nginx/sites-available/${DOMAIN}.conf" << EOF
 server {
     listen 80;
     listen [::]:80;
-    server_name ${DOMAIN};
+    server_name ${SERVER_NAMES};
     return 301 https://\$server_name\$request_uri;
 }
 
@@ -33,10 +44,10 @@ server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
 
-    server_name ${DOMAIN};
+    server_name ${SERVER_NAMES};
 
-    ssl_certificate     ${CERTS_DIR}/${DOMAIN}.pem;
-    ssl_certificate_key ${CERTS_DIR}/${DOMAIN}-key.pem;
+    ssl_certificate     ${CERT_FILE};
+    ssl_certificate_key ${CERT_KEY};
 
     location / {
         proxy_pass http://127.0.0.1:${DEV_PORT};
@@ -60,18 +71,29 @@ EOF
 }
 
 # ── 2. Nginx Configuration for PHP ───────────────────────────────────────────
-# Usage: generate_nginx_php_conf <DOMAIN> <WEB_ROOT> <CERTS_DIR> <PHP_VERSION>
+# Usage: generate_nginx_php_conf <DOMAIN> <WEB_ROOT> <CERTS_DIR> <PHP_VERSION> [WILDCARD]
 generate_nginx_php_conf() {
     local DOMAIN=$1
     local WEB_ROOT=$2
     local CERTS_DIR=$3
     local PHP_VERSION=$4
+    local WILDCARD=${5:-false}
+
+    if [ "$WILDCARD" = true ]; then
+        local SERVER_NAMES="${DOMAIN} *.${DOMAIN}"
+        local CERT_FILE="${CERTS_DIR}/${DOMAIN}-wildcard.pem"
+        local CERT_KEY="${CERTS_DIR}/${DOMAIN}-wildcard-key.pem"
+    else
+        local SERVER_NAMES="${DOMAIN}"
+        local CERT_FILE="${CERTS_DIR}/${DOMAIN}.pem"
+        local CERT_KEY="${CERTS_DIR}/${DOMAIN}-key.pem"
+    fi
 
     sudo bash -c "cat > /etc/nginx/sites-available/${DOMAIN}.conf" << EOF
 server {
     listen 80;
     listen [::]:80;
-    server_name ${DOMAIN};
+    server_name ${SERVER_NAMES};
     return 301 https://\$server_name\$request_uri;
 }
 
@@ -79,13 +101,13 @@ server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
 
-    server_name ${DOMAIN};
+    server_name ${SERVER_NAMES};
     root        ${WEB_ROOT};
 
     index index.php index.html index.htm;
 
-    ssl_certificate     ${CERTS_DIR}/${DOMAIN}.pem;
-    ssl_certificate_key ${CERTS_DIR}/${DOMAIN}-key.pem;
+    ssl_certificate     ${CERT_FILE};
+    ssl_certificate_key ${CERT_KEY};
 
     add_header X-Frame-Options "SAMEORIGIN" always;
     add_header X-Content-Type-Options "nosniff" always;
@@ -174,6 +196,57 @@ check_internet() {
         return 1
     fi
     return 0
+}
+
+# ── 7. NRPT refresh via hosts-sync bridge ────────────────────────────────
+# Writes "NRPT <current-wsl-ip>" to the pending queue so the Windows watcher
+# (running as SYSTEM) re-registers the NRPT rules. No UAC prompt needed.
+refresh_nrpt_via_bridge() {
+    local HOSTS_SYNC_DIR="${NEXA_HOSTS_SYNC_DIR:-/mnt/c/wsl-hosts-sync}"
+    local PENDING_FILE="$HOSTS_SYNC_DIR/pending.txt"
+    local STATE_FILE="$HOSTS_SYNC_DIR/last-wsl-ip"
+
+    [ -d "$HOSTS_SYNC_DIR" ] || { echo "  ⚠ Bridge folder not found: $HOSTS_SYNC_DIR"; return 1; }
+
+    local ip
+    ip=$(hostname -I 2>/dev/null | awk '{print $1}')
+    [ -n "$ip" ] || { echo "  ⚠ Could not detect WSL IP."; return 1; }
+
+    echo "$ip" > "$STATE_FILE"
+    echo "NRPT $ip" >> "$PENDING_FILE"
+    echo "  🌐 NRPT refresh queued (WSL IP: $ip) — applied in ~3s by Windows watcher."
+}
+
+# ── 8. Ensure dnsmasq wildcard config exists & is active ──────────────────
+ensure_dnsmasq_config() {
+    if ! command -v dnsmasq &> /dev/null; then
+        echo "  ⚠ dnsmasq not installed. Run installer: script/11_dnsmasq.sh"
+        return 1
+    fi
+    if ! grep -q "address=/dev.test/" /etc/dnsmasq.d/nexa.conf 2>/dev/null; then
+        echo "  ⚠ /etc/dnsmasq.d/nexa.conf missing wildcard entries."
+        return 1
+    fi
+    # Check the dnsmasq process directly — works on both systemd and SysV WSL.
+    if pgrep -x dnsmasq >/dev/null 2>&1; then
+        echo "  ✓ dnsmasq active (wildcard DNS OK)"
+    else
+        echo "  ⚠ dnsmasq inactive. Fix: sudo systemctl restart dnsmasq  (or: sudo service dnsmasq restart)"
+        return 1
+    fi
+}
+
+# ── 9. Wildcard SSL cert (mkcert, predictable filenames) ─────────────────
+# Usage: generate_wildcard_cert <DOMAIN> <CERTS_DIR>
+generate_wildcard_cert() {
+    local DOMAIN=$1
+    local CERTS_DIR=$2
+    cd "$CERTS_DIR"
+    # -cert-file/-key-file give stable filenames that are easy for del.sh to
+    # clean up (vs mkcert's auto-naming: "domain+_wildcard.domain.pem")
+    mkcert -cert-file "${DOMAIN}-wildcard.pem" \
+           -key-file  "${DOMAIN}-wildcard-key.pem" \
+           "$DOMAIN" "*.${DOMAIN}"
 }
 
 # ── 6. UI Helpers ────────────────────────────────────────────────────────────

@@ -43,10 +43,45 @@ run_uninstall() {
         echo -e "${GREEN}✓${NC}"
     fi
 
+    # 4. Remove dnsmasq wildcard config & restore resolved stub (optional)
+    if [ -f /etc/dnsmasq.d/nexa.conf ] || [ -f /etc/systemd/resolved.conf.d/no-stub.conf ]; then
+        echo -e "\n  ${YELLOW}dnsmasq wildcard DNS config detected.${NC}"
+        read -p "  Remove dnsmasq wildcard DNS config? (y/N): " rm_dns < /dev/tty
+        if [[ "$rm_dns" =~ ^[Yy]$ ]]; then
+            echo -n "  Removing dnsmasq config... "
+            sudo rm -f /etc/dnsmasq.d/nexa.conf
+            sudo rm -f /etc/systemd/resolved.conf.d/no-stub.conf
+            # Restart via systemctl when available, else SysV service.
+            if command -v systemctl >/dev/null 2>&1 && [ "$(ps -p 1 -o comm=)" = "systemd" ]; then
+                sudo systemctl restart systemd-resolved dnsmasq 2>/dev/null || true
+            else
+                sudo service dnsmasq restart 2>/dev/null || sudo service dnsmasq start 2>/dev/null || true
+            fi
+            echo -e "${GREEN}✓${NC}"
+        else
+            echo -e "  ${YELLOW}Kept dnsmasq config (dnsmasq still serving wildcard DNS).${NC}"
+        fi
+    fi
+
+    # 5. Remove NRPT auto-refresh hook from .bashrc (idempotent, marker-based)
+    if grep -q "Nova Nexa NRPT hook >>>" ~/.bashrc 2>/dev/null; then
+        echo -n "  Removing NRPT hook from .bashrc...  "
+        sed -i '/# >>> Nova Nexa NRPT hook >>>/,/# <<< Nova Nexa NRPT hook <<</d' ~/.bashrc
+        echo -e "${GREEN}✓${NC}"
+    fi
+
     echo -e "\n  ${GREEN}✓ Nova Nexa has been uninstalled.${NC}"
     echo -e "  Goodbye! To reinstall, run the curl command from GitHub."
+
+    # Windows-side cleanup (manual — WSL cannot touch Windows admin)
+    echo -e "\n  ${YELLOW}Windows cleanup (run in PowerShell as Administrator):${NC}"
+    echo -e "    Unregister-ScheduledTask -TaskName 'Nexa WSL DNS NRPT Sync' -Confirm:\$false"
+    echo -e "    Unregister-ScheduledTask -TaskName 'WSL-Hosts-Sync' -Confirm:\$false"
+    echo -e "    Get-DnsClientNrptRule | Where-Object {\$_.Namespace -like '*.test'} |"
+    echo -e "        Remove-DnsClientNrptRule -Force"
+    echo -e "    Remove-Item -Recurse -Force \"\$env:ProgramData\\nexa-dns\""
     echo -e "  (Closing session...)\n"
-    
+
     # Exit the main loop in main.sh by exiting with a special code or just exiting
     exit 0
 }

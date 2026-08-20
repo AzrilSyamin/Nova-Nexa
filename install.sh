@@ -177,6 +177,33 @@ if [[ "$confirm_setup" =~ ^[Yy]$ ]]; then
     [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 fi
 
+# 8. NRPT auto-refresh hook for bashrc (always — does not depend on full setup)
+#    Triggers a Windows NRPT refresh whenever the WSL IP changes (e.g. after
+#    `wsl --shutdown`) without auto-starting WSL on Windows boot. Reads the
+#    nexa config so it honours a custom Windows drive letter. The block is
+#    wrapped in begin/end markers so uninstall can remove it safely.
+if ! grep -q "Nova Nexa NRPT hook >>>" ~/.bashrc; then
+    cat >> ~/.bashrc << 'NRPT_HOOK'
+
+# >>> Nova Nexa NRPT hook >>> -----------------------------------------------
+# Refresh Windows NRPT rules when WSL IP changes (see windows/ in the repo).
+if [ -f "$HOME/.config/nexa/config.sh" ]; then
+    source "$HOME/.config/nexa/config.sh"
+fi
+_nx_dir="${NEXA_HOSTS_SYNC_DIR:-/mnt/c/wsl-hosts-sync}"
+if [ -d "$_nx_dir" ]; then
+    _nx_ip=$(hostname -I 2>/dev/null | awk '{print $1}')
+    _nx_last=$(cat "$_nx_dir/last-wsl-ip" 2>/dev/null)
+    if [ -n "$_nx_ip" ] && [ "$_nx_ip" != "$_nx_last" ]; then
+        echo "$_nx_ip" > "$_nx_dir/last-wsl-ip"
+        echo "NRPT $_nx_ip" >> "$_nx_dir/pending.txt"
+    fi
+fi
+# <<< Nova Nexa NRPT hook <<< ------------------------------------------------
+NRPT_HOOK
+    echo -e "${GREEN}✓ NRPT auto-refresh hook added to .bashrc${NC}"
+fi
+
 echo -e "\n${BLUE}══════════════════════════════════════════════════════════════${NC}"
 echo -e "${GREEN}          ✓ NOVA NEXA INSTALLATION COMPLETE!                  ${NC}"
 echo -e "${BLUE}══════════════════════════════════════════════════════════════${NC}"
@@ -200,6 +227,13 @@ echo -e "\n${YELLOW}  Quick Start:${NC}"
 echo -e "    1. Type ${GREEN}nexa${NC} to open the dashboard."
 echo -e "    2. Type ${GREEN}nexa new myapp --cat=dev${NC} to create a project."
 echo -e "    3. Type ${GREEN}phpswitch 8.3${NC} to switch PHP versions instantly."
+
+echo -e "\n${YELLOW}  Wildcard DNS (dnsmasq + NRPT):${NC}"
+echo -e "    Subdomains (*.dev.test etc.) resolve automatically after Windows setup:"
+echo -e "    1. Copy ${GREEN}windows/*.ps1${NC} to a Windows folder (e.g. C:\\nexa-setup)"
+echo -e "    2. Run as Administrator: ${GREEN}powershell -ExecutionPolicy Bypass -File .\\install-nrpt-autorun.ps1${NC}"
+echo -e "    ${YELLOW}(Run once — after that, refreshing is automatic on every logon & WSL restart)${NC}"
+echo -e "    ${YELLOW}(Check anytime with: ${GREEN}nexa dns${NC}${YELLOW} — it also detects wrong WSL networking mode)${NC}"
 
 echo -e "\n${BLUE}══════════════════════════════════════════════════════════════${NC}"
 

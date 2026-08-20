@@ -16,7 +16,7 @@ fi
 
 # Define the base directory where other scripts live
 BASE_DIR="/opt/nexa"
-NEXA_VERSION="v1.0.1"
+NEXA_VERSION="v1.1.0"
 
 # Import (Source) the functions from other files
 source "$BASE_DIR/commands/list.sh"
@@ -27,6 +27,7 @@ source "$BASE_DIR/utils/utils.sh"
 source "$BASE_DIR/commands/config.sh"
 source "$BASE_DIR/commands/update.sh"
 source "$BASE_DIR/commands/uninstall.sh"
+source "$BASE_DIR/commands/dns.sh"
 
 # Load user configuration
 NEXA_CONFIG="$HOME/.config/nexa/config.sh"
@@ -51,6 +52,7 @@ nexa_help() {
     printf "  ${GREEN}%-10s${NC} %-40s\n" "new" "Create a new site (PHP/Laravel/JS/React/Next/etc)"
     printf "  ${YELLOW}%-10s${NC} %-40s\n" "attach" "Attach existing project folder to Nginx + SSL"
     printf "  ${RED}%-10s${NC} %-40s\n" "del" "Remove site configuration and SSL"
+    printf "  ${CYAN}%-10s${NC} %-40s\n" "dns" "DNS status & manual NRPT refresh"
     printf "  ${CYAN}%-10s${NC} %-40s\n" "help" "Show this help menu"
     printf "  ${WHITE}%-10s${NC} %-40s\n" "config" "Manage Nova Nexa settings"
     printf "  ${CYAN}%-10s${NC} %-40s\n" "update" "Check and apply Nova Nexa updates"
@@ -96,6 +98,9 @@ while true; do
             wait_user ;;
         del)
             run_delsite "$@"
+            wait_user ;;
+        dns)
+            run_dns
             wait_user ;;
         config)
             run_config

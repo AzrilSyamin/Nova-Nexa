@@ -23,6 +23,7 @@ Once installed, the `nexa` command gives you an interactive REPL interface to ma
 | `new` | Create a new project (PHP, Laravel, React, Next.js, Vue, etc.) from scratch. Auto-configures SSL, Nginx, and Windows hosts. |
 | `attach` | Attach an existing folder (e.g., cloned from Git) to Nginx and generate SSL certificates instantly. |
 | `del` | Completely delete a project, including its folder, Nginx config, SSL certs, and hosts entry. |
+| `dns` | DNS status & manual NRPT refresh (wildcard subdomain support). |
 | `config` | Manage Nova Nexa settings (e.g. Windows drive letter). |
 | `update` | Automatically check and apply Nova Nexa updates from GitHub. |
 | `uninstall` | Completely remove Nova Nexa and its configuration from your system. |
@@ -66,6 +67,7 @@ From the `nexa` prompt, type `new`:
 - `new myapp --cat=dev --laravel=11` (Laravel 11 with PHP 8.2)
 - `new frontend --cat=study --react` (React + Vite)
 - `new api --cat=staging --express` (Express.js)
+- `new myapp --cat=dev --laravel=11 --wildcard` (multi-tenant: SSL + server_name for `*.myapp.dev.test`)
 
 *Categories (`dev`, `staging`, `study`) help organize your code in `~/projects/` and determine the local domain (e.g., `myapp.dev.test`).*
 
@@ -73,6 +75,7 @@ From the `nexa` prompt, type `new`:
 If you cloned a project from GitHub:
 - `attach myapp --cat=dev` (Auto-detects Laravel/PHP)
 - `attach frontend --cat=dev --js --port=5173` (Attaches a Vite JS project)
+- `attach myapp --cat=dev --wildcard` (Wildcard cert — every subdomain gets valid HTTPS)
 
 ## 🌐 Windows Hosts Auto-Sync Setup
 
@@ -107,6 +110,8 @@ New-Item -ItemType Directory -Force -Path "C:\wsl-hosts-sync"
 ### Step 2: Create PowerShell Watcher Script
 
 > ⚠️ Windows Task Scheduler minimum interval is 1 minute. We use a `while ($true)` loop with `Start-Sleep -Seconds 3` — the task starts once on boot, then the script loops forever.
+>
+> 💡 **Nova Nexa v1.1+:** The watcher also handles `NRPT <ip>` lines in `pending.txt` to keep the wildcard DNS rules pointed at the current WSL IP after `wsl --shutdown` (without a Windows logoff). The `NRPT` block below is required for wildcard subdomain support (see [Wildcard DNS](#-wildcard-dns-dnsmasq--nrpt--subdomain-tanpa-had)).
 
 ```powershell
 $script = @'
@@ -149,6 +154,17 @@ while ($true) {
                     Set-Content -Path $hostsFile -Value $newContent
                     $hostsContent = $newContent
                     Write-Log "REMOVED: $domain"
+                }
+                elseif ($action -eq "NRPT") {
+                    $newIp = $parts[1]
+                    foreach ($ns in @(".dev.test", ".staging.test", ".study.test")) {
+                        Get-DnsClientNrptRule -ErrorAction SilentlyContinue |
+                            Where-Object { $_.Namespace -eq $ns } |
+                            Remove-DnsClientNrptRule -Force -ErrorAction SilentlyContinue
+                        Add-DnsClientNrptRule -Namespace $ns -NameServers $newIp | Out-Null
+                    }
+                    ipconfig /flushdns | Out-Null
+                    Write-Log "NRPT refreshed -> $newIp"
                 }
             }
             Remove-Item $pendingFile -Force
@@ -215,6 +231,86 @@ You should see: `127.0.0.1 test-bridge.test`. Clean up:
 ```powershell
 "REMOVE test-bridge.test" | Out-File "C:\wsl-hosts-sync\pending.txt" -Encoding UTF8
 ```
+
+---
+
+## 🌐 Wildcard DNS (dnsmasq + NRPT) — unlimited subdomains
+
+The Windows hosts file does not support wildcards. Nova Nexa v1.1+ adds
+dnsmasq inside WSL + NRPT rules in Windows so that EVERY subdomain
+(`sub.myapp.dev.test`, `seller.myapp.dev.test`, `anything.study.test` …)
+resolves automatically to `127.0.0.1`.
+
+```
+Browser (Windows)
+  │ query DNS: seller.myapp.dev.test
+  ▼
+Windows DNS client ──(NRPT rule: .dev.test → WSL IP)──► dnsmasq inside WSL
+  │                                                           │ wildcard
+  │ ◄────────────────── 127.0.0.1 ───────────────────────────┘
+  ▼
+Browser connects to 127.0.0.1:443
+  ▼
+WSL2 localhost forwarding (default NAT mode)
+  ▼
+nginx (server_name *.myapp.dev.test) → PHP-FPM / proxy
+```
+
+### Why this design is robust
+- **Failure isolation:** If WSL/dnsmasq dies, only `.test` domains fail. The internet and other DNS (AdGuard) keep working.
+- **Adapter-independent:** NRPT is a global policy — Wi-Fi, Ethernet, Tailscale all work.
+- **Zero port 53 conflict:** Nothing needs port 53 in Windows. WSL's own forwarder (10.255.255.254) is excluded via `except-interface=lo`.
+- **Auto after reboot:** WSL IP changes → NRPT refresh is queued by a bashrc hook on the next WSL terminal open.
+
+### WSL side (automatic — installed by `nexa` installer)
+The `nexa` installer runs `script/11_dnsmasq.sh` automatically during Full Environment Setup, which:
+1. Installs dnsmasq and writes `/etc/dnsmasq.d/nexa.conf` with wildcard `address=` entries.
+2. Disables the systemd-resolved stub listener (free port 53 on loopback).
+3. Starts dnsmasq with `except-interface=lo` + `bind-dynamic` (this is the only config that works — see PLAN.md Section 8 for the history of failed alternatives).
+
+### Windows side (one-time setup)
+Copy `windows/*.ps1` from the repo to a Windows folder (e.g. `C:\nexa-setup`), then run as Administrator:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-nrpt-autorun.ps1
+```
+
+This registers a Scheduled Task (`Nexa WSL DNS NRPT Sync`) that runs at every logon, re-pointing `.dev.test` / `.staging.test` / `.study.test` at the current WSL IP. Run it once now to activate immediately:
+
+```powershell
+Start-ScheduledTask -TaskName 'Nexa WSL DNS NRPT Sync'
+```
+
+### Verify (IMPORTANT: use Resolve-DnsName / ping, NOT nslookup)
+`nslookup` queries the DNS adapter directly, **bypassing NRPT**, and will falsely report failure. Use `Resolve-DnsName` or `ping`:
+
+```powershell
+Resolve-DnsName admin-demo.myapp.dev.test   # → 127.0.0.1
+Resolve-DnsName anything.study.test              # → 127.0.0.1
+ping school.staging.test                         # → 127.0.0.1
+```
+
+If the browser fails while `Resolve-DnsName` works: disable "Secure DNS / DNS over HTTPS" in the browser (it bypasses NRPT), and open an incognito tab (browser DNS cache).
+
+### Wildcard SSL
+For projects with subdomains (e.g. multi-tenant apps), pass `--wildcard` to `new` or `attach`:
+
+```bash
+nexa > new myapp --cat=dev --laravel=11 --wildcard
+```
+
+This generates a single mkcert certificate covering both `myapp.dev.test` and `*.myapp.dev.test`, and adds `*.myapp.dev.test` to the nginx `server_name`. Every first-level subdomain now has valid HTTPS.
+
+> **nginx limitation:** `*.example.com` in `server_name` matches only one subdomain level (`a.example.com` yes, `a.b.example.com` no). For deeper nesting, use separate server blocks — outside v1.1.0 scope.
+
+### Manual refresh (`nexa dns`)
+If `.test` domains stop resolving (e.g. after `wsl --shutdown` without logging out of Windows), run:
+
+```bash
+nexa > dns
+```
+
+This shows dnsmasq status, current vs last-synced WSL IP, and lets you queue a manual NRPT refresh that the Windows watcher applies in ~3 seconds.
 
 ---
 

@@ -123,9 +123,10 @@ run_delsite() {
             echo "  ⚠ Nginx sites-available not found"
         fi
 
-        # 5. Delete SSL certificates
+        # 5. Delete SSL certificates (single + wildcard)
         local cert_deleted=false
-        for f in "$CERTS_DIR/${DOMAIN}.pem" "$CERTS_DIR/${DOMAIN}-key.pem"; do
+        for f in "$CERTS_DIR/${DOMAIN}.pem" "$CERTS_DIR/${DOMAIN}-key.pem" \
+                 "$CERTS_DIR/${DOMAIN}-wildcard.pem" "$CERTS_DIR/${DOMAIN}-wildcard-key.pem"; do
             [ -f "$f" ] && rm "$f" && cert_deleted=true
         done
         [ "$cert_deleted" = true ] \
@@ -224,6 +225,7 @@ run_delsite() {
     echo "════════════════════════════════════════"
     [ -f "$CONF" ]                          && echo "  ⚙  Nginx  : ${DOMAIN}.conf"
     [ -f "$CERTS_DIR/${DOMAIN}.pem" ]       && echo "  🔒 SSL    : ${DOMAIN}.pem"
+    [ -f "$CERTS_DIR/${DOMAIN}-wildcard.pem" ] && echo "  🔒 SSL    : ${DOMAIN}-wildcard.pem (wildcard — subdomains die too)"
     echo "  🌐 Hosts  : 127.0.0.1 $DOMAIN"
     
     if [ -d "$PROJ_FOLDER" ]; then

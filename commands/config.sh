@@ -16,6 +16,7 @@ run_config() {
 
     echo -e "${YELLOW}What would you like to change?${NC}"
     printf "  ${GREEN}%-5s${NC} %-40s\n" "1)" "Change Hosts Sync drive letter"
+    printf "  ${CYAN}%-5s${NC} %-40s\n" "2)" "DNS / NRPT status & setup instructions"
     printf "  ${WHITE}%-5s${NC} %-40s\n" "q)" "Cancel / Go back"
     echo ""
     read -p "Choose option: " choice
@@ -55,6 +56,25 @@ run_config() {
 
             echo -e "  ${GREEN}✓ Config updated! Hosts Sync directory is now: $new_dir${NC}"
             echo -e "  ${YELLOW}Changes take effect immediately.${NC}"
+            ;;
+        2)
+            echo -e "\n${CYAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+            echo -e "${CYAN}  DNS / NRPT Status${NC}"
+            echo -e "${CYAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}\n"
+            ensure_dnsmasq_config
+
+            local ip
+            ip=$(hostname -I 2>/dev/null | awk '{print $1}')
+            local last_ip
+            last_ip=$(cat "$current_dir/last-wsl-ip" 2>/dev/null)
+            printf "  %-14s : %s\n" "WSL IP" "${ip:-unknown}"
+            printf "  %-14s : %s\n" "Last NRPT IP" "${last_ip:-never synced}"
+
+            echo -e "\n${YELLOW}Windows setup (run once, PowerShell as Administrator):${NC}"
+            echo -e "  1. Copy ${GREEN}windows/*.ps1${NC} to a Windows folder (e.g. C:\\nexa-setup)"
+            echo -e "  2. Run: ${GREEN}powershell -ExecutionPolicy Bypass -File .\\install-nrpt-autorun.ps1${NC}"
+            echo ""
+            echo -e "${YELLOW}Manual refresh:${NC} ${GREEN}nexa dns${NC} (choose option 1)"
             ;;
         q|Q|"")
             echo "  Cancelled."

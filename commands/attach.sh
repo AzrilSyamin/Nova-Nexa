@@ -14,12 +14,14 @@ run_attachsite() {
     #    --php=7.4|8.1|8.2|8.3|8.4   PHP version (default: 8.2)
     #    --js                          JS project (reverse proxy mode)
     #    --port=XXXX                   Dev server port (default: 3000, Vite: 5173)
+    #    --wildcard                    Wildcard SSL cert + server_name (*.domain)
     #
     #  Examples:
     #    attach myapp --cat=dev
     #    attach myapp --cat=dev --php=8.1
     #    attach myapp --cat=dev --js --port=5173
     #    attach myapp --cat=staging --js --port=3000
+    #    attach myapp --cat=dev --wildcard
     # ══════════════════════════════════════════════════════════════
 
     local VALID_CATEGORIES="dev staging study"
@@ -40,12 +42,14 @@ if [ -z "$1" ] || [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--php=8.2" "Specify PHP version (default: 8.2)"
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--js" "JS project (uses reverse proxy instead of PHP-FPM)"
         printf "  ${WHITE}%-15s${NC} %-40s\n" "--port=XXXX" "Dev server port (default: 3000, Vite: 5173)"
+        printf "  ${CYAN}%-15s${NC} %-40s\n" "--wildcard" "Wildcard SSL cert + server_name (*.domain)"
 
         echo -e "\n${CYAN}Examples:${NC}"
         echo -e "  nexa > ${YELLOW}attach myapp --cat=dev${NC}"
         echo -e "  nexa > ${YELLOW}attach myapp --cat=dev --php=8.1${NC}"
         echo -e "  nexa > ${YELLOW}attach myapp --cat=dev --js --port=5173${NC}"
         echo -e "  nexa > ${YELLOW}attach myapp --cat=staging --js --port=3000${NC}"
+        echo -e "  nexa > ${YELLOW}attach myapp --cat=dev --wildcard${NC}"
         echo -e "${BLUE}══════════════════════════════════════════════════════════════${NC}\n"
     return 0
 fi
@@ -65,6 +69,7 @@ fi
     local PHP_VERSION="8.2"
     local IS_JS=false
     local DEV_PORT="3000"
+    local WILDCARD=false
 
     for arg in "$@"; do
         case $arg in
@@ -72,6 +77,7 @@ fi
             --php=*)  PHP_VERSION="${arg#*=}" ;;
             --js)     IS_JS=true ;;
             --port=*) DEV_PORT="${arg#*=}" ;;
+            --wildcard) WILDCARD=true ;;
         esac
     done
 
@@ -145,6 +151,7 @@ fi
         echo "  Mode      : PHP $PHP_VERSION"
         echo "  Web root  : $WEB_ROOT"
     fi
+    [ "$WILDCARD" = true ] && echo "  Wildcard : *.${DOMAIN} (cert + server_name)"
     echo "════════════════════════════════════════"
     echo ""
 
@@ -161,16 +168,20 @@ fi
     #  GENERATE SSL CERTIFICATE
     # ══════════════════════════════════════════
     cd "$CERTS_DIR"
-    mkcert "$DOMAIN"
+    if [ "$WILDCARD" = true ]; then
+        generate_wildcard_cert "$DOMAIN" "$CERTS_DIR"
+    else
+        mkcert "$DOMAIN"
+    fi
 
     # ══════════════════════════════════════════
     #  CREATE NGINX CONFIG & RELOAD SERVICES
     # ══════════════════════════════════════════
     if [ "$IS_JS" = true ]; then
-        generate_nginx_js_conf "$DOMAIN" "$DEV_PORT" "$CERTS_DIR"
+        generate_nginx_js_conf "$DOMAIN" "$DEV_PORT" "$CERTS_DIR" "$WILDCARD"
         reload_web_services "" || return 1
     else
-        generate_nginx_php_conf "$DOMAIN" "$WEB_ROOT" "$CERTS_DIR" "$PHP_VERSION"
+        generate_nginx_php_conf "$DOMAIN" "$WEB_ROOT" "$CERTS_DIR" "$PHP_VERSION" "$WILDCARD"
         reload_web_services "$PHP_VERSION" || return 1
     fi
 

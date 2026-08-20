@@ -24,10 +24,15 @@ run_newsite() {
     #    --express  Express.js     (port 3000)
     #    --port=XXXX  Override dev port
     #
+    #  Extra:
+    #    --wildcard   Wildcard SSL cert + server_name (*.domain — every
+    #                 subdomain resolves, nginx matches one level)
+    #
     #  Examples:
     #    new myapp --cat=dev --laravel=11
     #    new myapp --cat=study --react
     #    new myapp --cat=staging --next --port=3001
+    #    new myapp --cat=dev --laravel=11 --wildcard
     # ══════════════════════════════════════════════════════════════
 
     local VALID_CATEGORIES="dev staging study"
@@ -58,10 +63,14 @@ run_newsite() {
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--express" "Express.js     (port 3000)"
         printf "  ${WHITE}%-15s${NC} %-40s\n" "--port=XXXX" "Override development port manually"
 
+        echo -e "\n${YELLOW}Extra Options:${NC}"
+        printf "  ${CYAN}%-15s${NC} %-40s\n" "--wildcard" "Wildcard SSL cert + server_name (*.domain)"
+
         echo -e "\n${CYAN}Examples:${NC}"
         echo -e "  nexa > ${GREEN}new myapp --cat=dev --laravel=11 --php=8.3${NC}"
         echo -e "  nexa > ${GREEN}new myapp --cat=study --react${NC}"
         echo -e "  nexa > ${GREEN}new myapp --cat=staging --next --port=3001${NC}"
+        echo -e "  nexa > ${GREEN}new myapp --cat=dev --laravel=11 --wildcard${NC}"
         echo -e "${BLUE}══════════════════════════════════════════════════════════════${NC}\n"
         return 0
     fi
@@ -83,6 +92,7 @@ run_newsite() {
     local PHP_VERSION="8.2"
     local JS_FRAMEWORK=""
     local DEV_PORT=""
+    local WILDCARD=false
 
     for arg in "$@"; do
         case $arg in
@@ -96,6 +106,7 @@ run_newsite() {
             --nuxt)          JS_FRAMEWORK="nuxt" ;;
             --express)       JS_FRAMEWORK="express" ;;
             --port=*)        DEV_PORT="${arg#*=}" ;;
+            --wildcard)      WILDCARD=true ;;
         esac
     done
 
@@ -159,6 +170,7 @@ run_newsite() {
             echo "  Type     : Plain PHP"
         fi
     fi
+    [ "$WILDCARD" = true ] && echo "  Wildcard : *.${DOMAIN} (cert + server_name)"
     echo "════════════════════════════════════════"
     echo ""
 
@@ -262,17 +274,21 @@ EXPRESSEOF
     #  GENERATE SSL CERTIFICATE
     # ══════════════════════════════════════════
     cd "$CERTS_DIR"
-    mkcert "$DOMAIN"
+    if [ "$WILDCARD" = true ]; then
+        generate_wildcard_cert "$DOMAIN" "$CERTS_DIR"
+    else
+        mkcert "$DOMAIN"
+    fi
 
 # ══════════════════════════════════════════
 #  CREATE NGINX CONFIG & RELOAD SERVICES
 # ══════════════════════════════════════════
 
     if [ -n "$JS_FRAMEWORK" ]; then
-        generate_nginx_js_conf "$DOMAIN" "$DEV_PORT" "$CERTS_DIR"
+        generate_nginx_js_conf "$DOMAIN" "$DEV_PORT" "$CERTS_DIR" "$WILDCARD"
         reload_web_services "" || return 1
     else
-        generate_nginx_php_conf "$DOMAIN" "$WEB_ROOT" "$CERTS_DIR" "$PHP_VERSION"
+        generate_nginx_php_conf "$DOMAIN" "$WEB_ROOT" "$CERTS_DIR" "$PHP_VERSION" "$WILDCARD"
         reload_web_services "$PHP_VERSION" || return 1
     fi
 
