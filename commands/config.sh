@@ -18,15 +18,19 @@ run_config() {
     echo ""
 
     echo -e "${YELLOW}What would you like to change?${NC}"
-    printf "  ${GREEN}%-5s${NC} %-40s\n" "1)" "Change Hosts Sync drive letter"
-    printf "  ${CYAN}%-5s${NC} %-40s\n" "2)" "DNS / NRPT status & setup instructions"
-    printf "  ${CYAN}%-5s${NC} %-40s\n" "3)" "Change update source (repo / branch)"
-    printf "  ${WHITE}%-5s${NC} %-40s\n" "q)" "Cancel / Go back"
+    local choice=""
+    if ! choice=$(nexa_pick "Choose option: " \
+            "Change Hosts Sync drive letter" \
+            "DNS / NRPT status & setup instructions" \
+            "Change update source (repo / branch)" \
+            "Cancel / Go back"); then
+        echo "  Cancelled."
+        return 0
+    fi
     echo ""
-    read -p "Choose option: " choice
 
     case $choice in
-        1)
+        "Change Hosts Sync drive letter")
             echo ""
             echo -e "  Current drive: ${YELLOW}${current_drive}:${NC}"
             read -p "  Enter new Windows drive letter (e.g. D, E): " new_drive
@@ -61,7 +65,7 @@ run_config() {
             echo -e "  ${GREEN}✓ Config updated! Hosts Sync directory is now: $new_dir${NC}"
             echo -e "  ${YELLOW}Changes take effect immediately.${NC}"
             ;;
-        2)
+        "DNS / NRPT status & setup instructions")
             echo -e "\n${CYAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
             echo -e "${CYAN}  DNS / NRPT Status${NC}"
             echo -e "${CYAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}\n"
@@ -83,7 +87,7 @@ run_config() {
             echo ""
             echo -e "${YELLOW}Manual refresh:${NC} ${GREEN}nexa dns${NC} (choose option 1)"
             ;;
-        3)
+        "Change update source (repo / branch)")
             echo -e "\n  ${CYAN}Update source controls which repo/branch 'nexa update' pulls from.${NC}"
             echo -e "  Current: ${YELLOW}${current_repo} @ ${current_branch}${NC}"
             echo ""
@@ -114,11 +118,8 @@ run_config() {
             echo -e "\n  ${GREEN}✓ Update source is now: ${NEXA_REPO} @ ${NEXA_BRANCH}${NC}"
             echo -e "  ${YELLOW}Takes effect on next 'nexa update'.${NC}"
             ;;
-        q|Q|"")
-            echo "  Cancelled."
-            ;;
         *)
-            echo "  Invalid option."
+            echo "  Cancelled."
             ;;
     esac
 }

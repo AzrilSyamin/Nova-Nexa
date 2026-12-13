@@ -81,6 +81,11 @@ fi
         esac
     done
 
+    # ── Resolve category (interactive picker when missing + TTY) ───
+    if [ -z "$CATEGORY" ] && [ -t 0 ]; then
+        CATEGORY=$(nexa_pick "Category: " "dev" "staging" "study") || CATEGORY=""
+    fi
+
     # ── Validate category ─────────────────────────────────────────
     if [ -z "$CATEGORY" ]; then
         echo ""

@@ -59,6 +59,7 @@ nexa_help() {
     printf "  ${CYAN}%-10s${NC} %-40s\n" "update" "Check and apply Nova Nexa updates"
     printf "  ${RED}%-10s${NC} %-40s\n" "uninstall" "Completely remove Nova Nexa from system"
     printf "  ${WHITE}%-10s${NC} %-40s\n" "exit" "Exit Nova Nexa"
+    printf "  ${CYAN}%-10s${NC} %-40s\n" "menu" "Command palette (fzf picker, if installed)"
 
     echo -e "\n${YELLOW}Project Categories:${NC}"
     echo -e "  Nova Nexa organizes projects into three categories:"
@@ -75,6 +76,41 @@ nexa_help() {
 wait_user() {
     echo -e "\n${BLUE}-------------------------------------------${NC}"
     read -p "Press [Enter] to continue..."
+}
+
+# ── Command palette (nexa > menu) ────────────────────────────────────
+# Fuzzy-pick a command instead of typing it. Uses fzf when available,
+# numbered-list fallback otherwise (see nexa_pick in utils/utils.sh).
+run_menu() {
+    local sel=""
+    if ! sel=$(nexa_pick "Command: " \
+            "new — Create a new site" \
+            "attach — Attach existing project" \
+            "del — Delete a site (site picker)" \
+            "dns — DNS status & NRPT refresh" \
+            "config — Settings" \
+            "update — Check and apply updates" \
+            "help — Show help" \
+            "exit — Exit Nova Nexa"); then
+        return 0
+    fi
+
+    case $sel in
+        new*)
+            read -p "Project name: " _menu_name
+            [ -n "$_menu_name" ] && run_newsite "$_menu_name"
+            ;;
+        attach*)
+            read -p "Project name: " _menu_name
+            [ -n "$_menu_name" ] && run_attachsite "$_menu_name"
+            ;;
+        del*)    run_delsite ;;
+        dns*)    run_dns ;;
+        config*) run_config ;;
+        update*) run_update ;;
+        help*)   nexa_help ;;
+        exit*)   echo "Goodbye!"; exit 0 ;;
+    esac
 }
 
 # Main Loop
@@ -105,6 +141,9 @@ while true; do
             wait_user ;;
         config)
             run_config
+            wait_user ;;
+        menu)
+            run_menu
             wait_user ;;
         update)
             run_update

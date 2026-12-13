@@ -51,8 +51,11 @@ echo -e "${GREEN}Source : ${NEXA_REPO} @ ${NEXA_BRANCH}${NC}"
 [ "$NEXA_BRANCH" != "main" ] && echo -e "${YELLOW}Note   : installing from a non-default branch.${NC}"
 
 # 1. Basic Dependency Check for Installer
+#    fzf powers the interactive pickers (nexa > menu, del, new, phpswitch).
+#    It is optional at runtime — without it the CLI falls back to numbered
+#    prompts — so a failed install here is not fatal.
 echo -e "${GREEN}Checking for installer dependencies...${NC}"
-for cmd in curl unzip; do
+for cmd in curl unzip fzf; do
     if ! command -v $cmd &> /dev/null; then
         echo -e "${RED}Error: '$cmd' is not installed. Installing it now...${NC}"
         sudo apt update && sudo apt install -y $cmd

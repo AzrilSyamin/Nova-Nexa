@@ -270,3 +270,64 @@ nexa_box() {
         echo "════════════════════════════════════════"
     fi
 }
+
+# ── Interactive single-choice picker ─────────────────────────────────────────
+# nexa_fzf_available: true when fzf is installed and it can draw its UI —
+# i.e. stdin is a terminal, or /dev/tty is openable (controlling terminal
+# exists). The /dev/tty check matters because pickers run inside $(...),
+# where stdout is a pipe; fzf itself renders to /dev/tty in that case.
+# In pipes/tests without a controlling terminal this correctly returns false.
+nexa_fzf_available() {
+    command -v fzf >/dev/null 2>&1 || return 1
+    [ -t 0 ] && return 0
+    ( exec 9</dev/tty ) 2>/dev/null
+}
+
+# Usage: nexa_pick "Prompt: " "option one" "option two" ...
+# Prints the chosen option on STDOUT (everything else goes to stderr, so
+# callers can safely use: choice=$(nexa_pick ...)). Return code 1 = cancelled
+# (Esc/Ctrl-C in fzf, empty/'q' input, or out-of-range number in fallback).
+# With fzf: fuzzy finder UI. Without fzf: numbered list + read prompt —
+# existing behaviour is fully preserved on machines without fzf.
+nexa_pick() {
+    local prompt="$1"
+    shift
+    local options=("$@")
+
+    if [ ${#options[@]} -eq 0 ]; then
+        return 1
+    fi
+
+    if nexa_fzf_available; then
+        local choice
+        choice=$(printf '%s\n' "${options[@]}" | fzf \
+            --prompt="$prompt" \
+            --height=~50% \
+            --layout=reverse \
+            --border \
+            --info=hidden \
+            --no-separator 2>/dev/null)
+        if [ $? -ne 0 ] || [ -z "$choice" ]; then
+            return 1
+        fi
+        printf '%s' "$choice"
+        return 0
+    fi
+
+    # Fallback: numbered list on stderr, answer read from stdin.
+    local i
+    for i in "${!options[@]}"; do
+        printf "  %s) %s\n" "$((i + 1))" "${options[$i]}" >&2
+    done
+    local ans=""
+    read -p "$prompt" ans || return 1
+
+    case "$ans" in
+        q|Q|"") return 1 ;;
+    esac
+    if [[ "$ans" =~ ^[0-9]+$ ]] && [ "$ans" -ge 1 ] && [ "$ans" -le ${#options[@]} ]; then
+        printf '%s' "${options[$((ans - 1))]}"
+        return 0
+    fi
+    return 1
+}

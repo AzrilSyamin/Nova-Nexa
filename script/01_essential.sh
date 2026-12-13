@@ -15,7 +15,7 @@ sudo apt upgrade -y
 
 # Install essential tools
 echo -e "${GREEN}Installing essential build tools...${NC}"
-sudo apt install -y build-essential curl wget unzip zip software-properties-common apt-transport-https ca-certificates gnupg lsb-release
+sudo apt install -y build-essential curl wget unzip zip software-properties-common apt-transport-https ca-certificates gnupg lsb-release fzf
 
 # Create project directories
 echo -e "${GREEN}Creating project directories in ~/projects/...${NC}"

@@ -110,6 +110,13 @@ run_newsite() {
         esac
     done
 
+    # ── Resolve category (interactive picker when missing + TTY) ───
+    # Only engage interactively when stdin is a terminal (REPL use).
+    # In pipes/scripts the original error behaviour below is preserved.
+    if [ -z "$CATEGORY" ] && [ -t 0 ]; then
+        CATEGORY=$(nexa_pick "Category: " "dev" "staging" "study") || CATEGORY=""
+    fi
+
     # ── Validate category ─────────────────────────────────────────
     if [ -z "$CATEGORY" ]; then
         echo ""
@@ -128,6 +135,33 @@ run_newsite() {
         echo "Error: Invalid category '$CATEGORY'."
         echo "Valid options: dev, staging, study"
         return 1
+    fi
+
+    # ── Interactive type picker (TTY only, no type flag given) ─────
+    # "php" is first and equals the previous default (plain PHP site),
+    # so existing `new name --cat=dev` REPL usage just gains one prompt.
+    if [ "$LARAVEL" = false ] && [ -z "$JS_FRAMEWORK" ] && [ -t 0 ]; then
+        local _type=""
+        if _type=$(nexa_pick "Project type: " \
+                "php — Plain PHP site" \
+                "laravel — Latest Laravel" \
+                "laravel11 — Laravel 11" \
+                "react — React + Vite (5173)" \
+                "vue — Vue + Vite (5173)" \
+                "next — Next.js (3000)" \
+                "nuxt — Nuxt.js (3000)" \
+                "express — Express.js (3000)"); then
+            case $_type in
+                "laravel11"*) LARAVEL=true; LARAVEL_VERSION="11" ;;
+                "laravel"*)   LARAVEL=true ;;
+                "react"*)     JS_FRAMEWORK="react" ;;
+                "vue"*)       JS_FRAMEWORK="vue" ;;
+                "next"*)      JS_FRAMEWORK="next" ;;
+                "nuxt"*)      JS_FRAMEWORK="nuxt" ;;
+                "express"*)   JS_FRAMEWORK="express" ;;
+                "php"*)       : ;;
+            esac
+        fi
     fi
 
     # ── Resolve paths & domain ────────────────────────────────────

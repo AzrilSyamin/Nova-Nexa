@@ -156,11 +156,28 @@ run_delsite() {
     local DOMAIN=""
 
     if [ -z "$1" ]; then
-        # Interactive mode
-        show_sites
-        read -p "Enter domain to delete (or 'q' to cancel): " input
-        [ "$input" = "q" ] || [ -z "$input" ] && { echo "Cancelled."; return 0; }
-        local DOMAIN="$input"
+        # Interactive mode: fuzzy-pick the site with fzf when available,
+        # otherwise fall back to listing sites and typing the domain.
+        local _sites=()
+        for conf in /etc/nginx/sites-enabled/*.conf; do
+            [ -f "$conf" ] || continue
+            _sites+=("$(basename "$conf" .conf)")
+        done
+
+        if [ ${#_sites[@]} -eq 0 ]; then
+            echo "  (no active sites)"
+            return 0
+        fi
+
+        if nexa_fzf_available; then
+            show_sites
+            DOMAIN=$(nexa_pick "Delete site: " "${_sites[@]}") || { echo "Cancelled."; return 0; }
+        else
+            show_sites
+            read -p "Enter domain to delete (or 'q' to cancel): " input
+            [ "$input" = "q" ] || [ -z "$input" ] && { echo "Cancelled."; return 0; }
+            local DOMAIN="$input"
+        fi
 
     elif [[ "$1" == --* ]]; then
         echo -e "\n${RED}Error: Project name or domain cannot start with '--'${NC}"

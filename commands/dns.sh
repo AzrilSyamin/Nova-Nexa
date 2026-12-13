@@ -51,13 +51,16 @@ run_dns() {
     fi
 
     echo -e "\n${YELLOW}What would you like to do?${NC}"
-    printf "  ${GREEN}%-5s${NC} %-40s\n" "1)" "Refresh NRPT now (queue to Windows watcher)"
-    printf "  ${WHITE}%-5s${NC} %-40s\n" "q)" "Cancel"
-    read -p "Choose option: " choice
+    local choice=""
+    if ! choice=$(nexa_pick "Choose option: " \
+            "Refresh NRPT now (queue to Windows watcher)" \
+            "Cancel"); then
+        echo "  Cancelled."
+        return 0
+    fi
 
     case $choice in
-        1) refresh_nrpt_via_bridge ;;
-        q|Q|"") echo "  Cancelled." ;;
-        *) echo "  Invalid option." ;;
+        "Refresh NRPT now (queue to Windows watcher)") refresh_nrpt_via_bridge ;;
+        *) echo "  Cancelled." ;;
     esac
 }

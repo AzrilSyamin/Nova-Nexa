@@ -24,6 +24,7 @@ Once installed, the `nexa` command gives you an interactive REPL interface to ma
 | `attach` | Attach an existing folder (e.g., cloned from Git) to Nginx and generate SSL certificates instantly. |
 | `del` | Completely delete a project, including its folder, Nginx config, SSL certs, and hosts entry. |
 | `dns` | DNS status & manual NRPT refresh (wildcard subdomain support). |
+| `menu` | Command palette — fuzzy-pick a command instead of typing it (fzf). |
 | `config` | Manage Nova Nexa settings (e.g. Windows drive letter). |
 | `update` | Automatically check and apply Nova Nexa updates from GitHub. |
 | `uninstall` | Completely remove Nova Nexa and its configuration from your system. |
@@ -31,7 +32,7 @@ Once installed, the `nexa` command gives you an interactive REPL interface to ma
 > 💡 The project list is shown automatically after every action. No `list` command needed.
 
 ### 3. Utility Commands
-- `phpswitch <version>`: Instantly switch the active PHP version for CLI and Composer (e.g., `phpswitch 8.2`).
+- `phpswitch <version>`: Instantly switch the active PHP version for CLI and Composer (e.g., `phpswitch 8.2`); bare `phpswitch` opens a version picker when fzf is installed.
 - `nexa config`: Change settings like the Windows Hosts Sync drive on the fly.
 - `nexa update`: Interactive update checker.
 - `nexa uninstall`: Clean uninstaller for the CLI tool.
@@ -77,6 +78,18 @@ Simply type `nexa` in your terminal to open the interactive prompt:
 ```bash
 nexa > help
 ```
+
+### Interactive pickers (fzf)
+
+Nova Nexa uses [fzf](https://github.com/junegunn/fzf) fuzzy pickers wherever you would otherwise have to type a choice:
+
+- **`nexa > menu`** — command palette: fuzzy-pick any command instead of typing it.
+- **`del` with no arguments** — pick the site to delete from a fuzzy list.
+- **`new <name>` / `attach <name>` without `--cat`** — pick the category (and, for `new`, the project type: PHP, Laravel, React, Vue, Next.js, Nuxt, Express) interactively.
+- **`config` and `dns` menus** — pick an option instead of typing its number.
+- **`phpswitch` with no version** — pick the PHP version.
+
+The installer installs `fzf` automatically (`sudo apt install fzf` to add it manually later). **fzf is optional**: without it — or when input is piped, e.g. in scripts — every picker falls back to the classic numbered/text prompt, and fully-flagged commands (`new myapp --cat=dev --laravel=11`) behave exactly as before. Press `Esc`/`Ctrl-C` in a picker to cancel.
 
 ### Creating Projects
 From the `nexa` prompt, type `new`:
