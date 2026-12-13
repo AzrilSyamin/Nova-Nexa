@@ -70,6 +70,19 @@ run_update() {
     sudo cp -ra "$EXTRACTED_DIR"/. "$INSTALL_DIR"
     sudo chmod +x "$INSTALL_DIR/main.sh"
     sudo ln -sf "$INSTALL_DIR/main.sh" /usr/local/bin/nexa
+
+    # Refresh the Windows first-setup scripts with the new version, so the
+    # user can re-run install-nrpt-autorun.ps1 without downloading anything.
+    local _sync_dir="${NEXA_HOSTS_SYNC_DIR:-/mnt/c/wsl-hosts-sync}"
+    local _first_setup="${_sync_dir}/first-setup"
+    if [ -d "$INSTALL_DIR/windows" ] && mkdir -p "$_first_setup" 2>/dev/null; then
+        cp "$INSTALL_DIR/windows"/*.ps1 "$_first_setup/" 2>/dev/null
+        local _win_drive
+        _win_drive=$(echo "$_sync_dir" | cut -d/ -f3 | tr '[:lower:]' '[:upper:]')
+        echo -e "  ${GREEN}✓ Windows scripts refreshed in ${_first_setup}${NC}"
+        echo -e "  ${YELLOW}If the NRPT worker changed, re-run as Administrator:${NC}"
+        echo -e "  ${GREEN}powershell -ExecutionPolicy Bypass -File ${_win_drive}:\\wsl-hosts-sync\\first-setup\\install-nrpt-autorun.ps1${NC}"
+    fi
     rm -rf "$TEMP_DIR"
 
     echo -e "\n  ${GREEN}✓ Nova Nexa updated to $latest_version!${NC}"

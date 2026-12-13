@@ -114,6 +114,8 @@ Writes to shared file      ──────►   Watcher reads every 3s
 
 ### Step 1: Create Bridge Folder
 
+> 💡 **The Nova Nexa installer does this for you.** During installation it creates `C:\wsl-hosts-sync\first-setup\` (on the drive you choose) and stages the Windows setup scripts there — `install-nrpt-autorun.ps1`, `update-wsl-dns-nrpt.ps1`, and `rootCA.pem` — so you never have to download them manually from GitHub. The manual steps below are only needed if you are setting this up without the installer.
+
 Open **PowerShell as Administrator** and run:
 
 ```powershell
@@ -248,6 +250,18 @@ You should see: `127.0.0.1 test-bridge.test`. Clean up:
 "REMOVE test-bridge.test" | Out-File "C:\wsl-hosts-sync\pending.txt" -Encoding UTF8
 ```
 
+### Step 6: Trust the mkcert Root CA (one-time — required for HTTPS)
+
+Nova Nexa generates local HTTPS certificates with [mkcert](https://github.com/FiloSottile/mkcert). For Windows browsers to trust them, the mkcert root CA must be trusted on Windows. The installer already copies `rootCA.pem` from WSL into `C:\wsl-hosts-sync\first-setup\rootCA.pem` — you only need to run this **once**, in **PowerShell as Administrator**:
+
+```powershell
+certutil -addstore -f "ROOT" "C:\wsl-hosts-sync\first-setup\rootCA.pem"
+```
+
+> Use your actual drive letter if you chose a different one. `install-nrpt-autorun.ps1` also prints this command when it finds `rootCA.pem` staged next to it.
+>
+> **Firefox** does not always use the Windows certificate store: either enable `security.enterprise_roots.enabled` in `about:config`, or import the same `rootCA.pem` via *Settings → Privacy & Security → Certificates → Import*.
+
 ---
 
 ## 🌐 Wildcard DNS (dnsmasq + NRPT) — unlimited subdomains
@@ -285,10 +299,27 @@ The `nexa` installer runs `script/11_dnsmasq.sh` automatically during Full Envir
 3. Starts dnsmasq with `except-interface=lo` + `bind-dynamic` (this is the only config that works — see PLAN.md Section 8 for the history of failed alternatives).
 
 ### Windows side (one-time setup)
-Copy `windows/*.ps1` from the repo to a Windows folder (e.g. `C:\nexa-setup`), then run as Administrator:
+
+The installer already staged the PowerShell scripts in `C:\wsl-hosts-sync\first-setup\` — **no manual download from GitHub needed**. Open PowerShell as Administrator and run the installer script from that folder:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install-nrpt-autorun.ps1
+powershell -ExecutionPolicy Bypass -File C:\wsl-hosts-sync\first-setup\install-nrpt-autorun.ps1
+```
+
+(Use your actual drive letter if you chose a different one during installation.)
+
+How it works:
+
+```
+C:\wsl-hosts-sync\first-setup\            C:\ProgramData\nexa-dns\
+├── install-nrpt-autorun.ps1      ──┐
+├── update-wsl-dns-nrpt.ps1       ──┼──► update-wsl-dns-nrpt.ps1
+└── rootCA.pem                    ──┘    (copied by install-nrpt-autorun.ps1,
+                                          which looks for the worker script
+                                          in its own folder, then first-setup\)
+                                              ▲
+                              Scheduled Task 'Nexa WSL DNS NRPT Sync'
+                              (runs the ProgramData copy at every logon)
 ```
 
 This registers a Scheduled Task (`Nexa WSL DNS NRPT Sync`) that runs at every logon, re-pointing `.dev.test` / `.staging.test` / `.study.test` at the current WSL IP. Run it once now to activate immediately:
@@ -296,6 +327,8 @@ This registers a Scheduled Task (`Nexa WSL DNS NRPT Sync`) that runs at every lo
 ```powershell
 Start-ScheduledTask -TaskName 'Nexa WSL DNS NRPT Sync'
 ```
+
+> `nexa update` refreshes the `first-setup` scripts automatically — re-run the installer script above (as Administrator) whenever it reports the NRPT worker changed. Trust the SSL root CA once as described in [Step 6](#step-6-trust-the-mkcert-root-ca-one-time--required-for-https).
 
 ### Verify (IMPORTANT: use Resolve-DnsName / ping, NOT nslookup)
 `nslookup` queries the DNS adapter directly, **bypassing NRPT**, and will falsely report failure. Use `Resolve-DnsName` or `ping`:
@@ -315,7 +348,7 @@ For projects with subdomains (e.g. multi-tenant apps), pass `--wildcard` to `new
 nexa > new myapp --cat=dev --laravel=11 --wildcard
 ```
 
-This generates a single mkcert certificate covering both `myapp.dev.test` and `*.myapp.dev.test`, and adds `*.myapp.dev.test` to the nginx `server_name`. Every first-level subdomain now has valid HTTPS.
+This generates a single mkcert certificate covering both `myapp.dev.test` and `*.myapp.dev.test`, and adds `*.myapp.dev.test` to the nginx `server_name`. Every first-level subdomain now has valid HTTPS — provided the mkcert root CA is trusted on Windows (one-time setup: [Step 6](#step-6-trust-the-mkcert-root-ca-one-time--required-for-https)).
 
 > **nginx limitation:** `*.example.com` in `server_name` matches only one subdomain level (`a.example.com` yes, `a.b.example.com` no). For deeper nesting, use separate server blocks — outside v1.1.0 scope.
 

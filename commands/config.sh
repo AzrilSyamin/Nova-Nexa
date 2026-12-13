@@ -74,9 +74,12 @@ run_config() {
             printf "  %-14s : %s\n" "WSL IP" "${ip:-unknown}"
             printf "  %-14s : %s\n" "Last NRPT IP" "${last_ip:-never synced}"
 
+            local win_drive
+            win_drive=$(echo "$current_drive" | tr '[:lower:]' '[:upper:]')
             echo -e "\n${YELLOW}Windows setup (run once, PowerShell as Administrator):${NC}"
-            echo -e "  1. Copy ${GREEN}windows/*.ps1${NC} to a Windows folder (e.g. C:\\nexa-setup)"
-            echo -e "  2. Run: ${GREEN}powershell -ExecutionPolicy Bypass -File .\\install-nrpt-autorun.ps1${NC}"
+            echo -e "  Scripts are already staged in ${GREEN}${win_drive}:\\wsl-hosts-sync\\first-setup\\${NC} — no download needed."
+            echo -e "  1. DNS/NRPT : ${GREEN}powershell -ExecutionPolicy Bypass -File ${win_drive}:\\wsl-hosts-sync\\first-setup\\install-nrpt-autorun.ps1${NC}"
+            echo -e "  2. SSL trust: ${GREEN}certutil -addstore -f \"ROOT\" \"${win_drive}:\\wsl-hosts-sync\\first-setup\\rootCA.pem\"${NC}"
             echo ""
             echo -e "${YELLOW}Manual refresh:${NC} ${GREEN}nexa dns${NC} (choose option 1)"
             ;;

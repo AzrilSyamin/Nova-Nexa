@@ -182,7 +182,8 @@ NEXA_BRANCH="${NEXA_BRANCH}"
 EOF
 
     echo -e "  ${GREEN}✓ Config saved to $CONFIG_FILE${NC}"
-    echo -e "  ${YELLOW}Remember: Create 'wsl-hosts-sync' folder on ${drive_letter}: in Windows.${NC}"
+    echo -e "  ${YELLOW}Note: the first-setup folder (Windows setup scripts + SSL root CA)${NC}"
+    echo -e "  ${YELLOW}will be created automatically under ${drive_letter}:\\wsl-hosts-sync\\.${NC}"
 else
     # Config already exists (reinstall/upgrade) — keep the user's Hosts Sync
     # setting, but make sure the update source reflects THIS installation.
@@ -197,6 +198,43 @@ else
         sed -i "s|^NEXA_BRANCH=.*|NEXA_BRANCH=\"${NEXA_BRANCH}\"|" "$CONFIG_FILE"
     fi
     echo -e "${GREEN}✓ Update source recorded: ${NEXA_REPO} @ ${NEXA_BRANCH}${NC}"
+fi
+
+# 6b. Stage Windows first-setup folder
+#     Windows-side setup scripts (windows/*.ps1) and the mkcert root CA are
+#     copied into "<sync dir>/first-setup/" — i.e. C:\wsl-hosts-sync\first-setup\
+#     on the Windows drive — so the user never has to download them manually
+#     from GitHub. Writing via /mnt/<drive>/ creates the folder on Windows.
+#     The user then runs, once as Administrator:
+#       powershell -ExecutionPolicy Bypass -File C:\wsl-hosts-sync\first-setup\install-nrpt-autorun.ps1
+#     which finds update-wsl-dns-nrpt.ps1 in the same folder and stages it
+#     under C:\ProgramData\nexa-dns\ for the Scheduled Task.
+source "$CONFIG_FILE" 2>/dev/null
+NX_SYNC_DIR="${NEXA_HOSTS_SYNC_DIR:-/mnt/c/wsl-hosts-sync}"
+NX_FIRST_SETUP="$NX_SYNC_DIR/first-setup"
+NX_MNT_DRIVE=$(echo "$NX_SYNC_DIR" | cut -d/ -f3)
+NX_WIN_DRIVE=$(echo "$NX_MNT_DRIVE" | tr '[:lower:]' '[:upper:]')
+NX_WIN_FIRST_SETUP="${NX_WIN_DRIVE}:\\wsl-hosts-sync\\first-setup"
+
+mkdir -p "$NX_FIRST_SETUP" 2>/dev/null
+if [ -d "$NX_FIRST_SETUP" ]; then
+    if [ -d "$INSTALL_DIR/windows" ]; then
+        cp "$INSTALL_DIR/windows"/*.ps1 "$NX_FIRST_SETUP/" 2>/dev/null
+    fi
+    # mkcert root CA (needed on Windows for browsers to trust .test HTTPS).
+    # script/08_mkcert.sh already copies it when a config exists; copy again
+    # here so a fresh install (config written after step 2) lands on the
+    # correct drive.
+    if command -v mkcert >/dev/null 2>&1; then
+        NX_CA_ROOT="$(mkcert -CAROOT 2>/dev/null)/rootCA.pem"
+        [ -f "$NX_CA_ROOT" ] && cp "$NX_CA_ROOT" "$NX_FIRST_SETUP/rootCA.pem" 2>/dev/null
+    fi
+    echo -e "${GREEN}✓ Windows setup scripts staged at ${NX_WIN_FIRST_SETUP}\\${NC}"
+    echo -e "  ${YELLOW}Run once as Administrator in PowerShell:${NC}"
+    echo -e "  ${GREEN}powershell -ExecutionPolicy Bypass -File ${NX_WIN_FIRST_SETUP}\\install-nrpt-autorun.ps1${NC}"
+else
+    echo -e "${YELLOW}Note: could not create ${NX_FIRST_SETUP} (Windows drive not accessible?).${NC}"
+    echo -e "  ${YELLOW}Create it manually and copy the windows/*.ps1 files from ${INSTALL_DIR}/windows/.${NC}"
 fi
 
 # 7. Sudoers and Service Autostart Configuration
@@ -268,11 +306,11 @@ echo -e "    1. Type ${GREEN}nexa${NC} to open the dashboard."
 echo -e "    2. Type ${GREEN}nexa new myapp --cat=dev${NC} to create a project."
 echo -e "    3. Type ${GREEN}phpswitch 8.3${NC} to switch PHP versions instantly."
 
-echo -e "\n${YELLOW}  Wildcard DNS (dnsmasq + NRPT):${NC}"
-echo -e "    Subdomains (*.dev.test etc.) resolve automatically after Windows setup:"
-echo -e "    1. Copy ${GREEN}windows/*.ps1${NC} to a Windows folder (e.g. C:\\nexa-setup)"
-echo -e "    2. Run as Administrator: ${GREEN}powershell -ExecutionPolicy Bypass -File .\\install-nrpt-autorun.ps1${NC}"
-echo -e "    ${YELLOW}(Run once — after that, refreshing is automatic on every logon & WSL restart)${NC}"
+echo -e "\n${YELLOW}  Windows setup (one-time, PowerShell as Administrator):${NC}"
+echo -e "    Scripts are already staged in ${GREEN}${NX_WIN_FIRST_SETUP}\\${NC} — no download needed."
+echo -e "    1. NRPT/DNS : ${GREEN}powershell -ExecutionPolicy Bypass -File ${NX_WIN_FIRST_SETUP}\\install-nrpt-autorun.ps1${NC}"
+echo -e "    2. SSL trust: ${GREEN}certutil -addstore -f \"ROOT\" \"${NX_WIN_FIRST_SETUP}\\rootCA.pem\"${NC} ${YELLOW}(only if rootCA.pem is there)${NC}"
+echo -e "    ${YELLOW}After that, DNS/SSL refreshing is automatic on every logon & WSL restart.${NC}"
 echo -e "    ${YELLOW}(Check anytime with: ${GREEN}nexa dns${NC}${YELLOW} — it also detects wrong WSL networking mode)${NC}"
 
 echo -e "\n${BLUE}══════════════════════════════════════════════════════════════${NC}"
