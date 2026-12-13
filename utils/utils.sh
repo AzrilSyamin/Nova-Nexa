@@ -299,6 +299,9 @@ nexa_pick() {
     fi
 
     if nexa_fzf_available; then
+        # NOTE: do NOT redirect fzf's stderr — when stdout is piped into
+        # $(...), fzf renders its UI on stderr. Sending it to /dev/null
+        # hides the picker entirely and fzf waits for keys forever.
         local choice
         choice=$(printf '%s\n' "${options[@]}" | fzf \
             --prompt="$prompt" \
@@ -306,7 +309,7 @@ nexa_pick() {
             --layout=reverse \
             --border \
             --info=hidden \
-            --no-separator 2>/dev/null)
+            --no-separator)
         if [ $? -ne 0 ] || [ -z "$choice" ]; then
             return 1
         fi

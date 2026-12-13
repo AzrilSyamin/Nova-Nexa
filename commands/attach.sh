@@ -3,7 +3,8 @@ run_attachsite() {
     #  attach — Attach existing project folder to Nginx + SSL + Hosts
     #
     #  Usage:
-    #    attach <n> --cat=<category> [options]
+    #  attach <n> --cat=<category> [options]
+    #    attach            (TUI: pick project, category & optional settings)
     #
     #  Categories (required):
     #    --cat=dev       ~/projects/dev/<n>     → https://<n>.dev.test
@@ -29,7 +30,7 @@ run_attachsite() {
     local CERTS_DIR="$HOME/.local/share/mkcert"
 
 # ── Show help ─────────────────────────────────────────────────
-if [ -z "$1" ] || [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
+if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
         nexa_header "NOVA NEXA - ATTACH SITE"
         echo -e "\nUsage: ${YELLOW}attach${NC} <name> --cat=<category> [options]\n"
 
@@ -54,15 +55,49 @@ if [ -z "$1" ] || [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
     return 0
 fi
 
+    # ── Interactive project resolution (TTY only) ─────────────────
+    # No name given: pick an existing folder under ~/projects/<cat>/<n>
+    # (its parent folder becomes the category), or type a name manually
+    # (category picker follows). Non-TTY callers keep the original
+    # name-required behaviour below.
+    local PROJECT_NAME=""
+    local PICKED_CATEGORY=""
+    if [ -z "$1" ] && [ -t 0 ]; then
+        local _opts=("Type a project name manually…")
+        local _d
+        for _d in "$PROJECTS_BASE"/*/*/; do
+            [ -d "$_d" ] || continue
+            _opts+=("$(basename "$(dirname "${_d%/}")")/$(basename "${_d%/}")")
+        done
+
+        local _pick=""
+        if ! _pick=$(nexa_pick "Project: " "${_opts[@]}"); then
+            echo "Cancelled."
+            return 0
+        fi
+
+        case $_pick in
+            "Type a project name manually…")
+                read -p "Project name: " PROJECT_NAME
+                [ -z "$PROJECT_NAME" ] && { echo "Cancelled."; return 0; }
+                ;;
+            */*)
+                PICKED_CATEGORY="${_pick%%/*}"
+                PROJECT_NAME="${_pick#*/}"
+                ;;
+        esac
+    fi
+
     # ── Validate basic input ──────────────────────────────────────
-    if [ -z "$1" ] || [[ "$1" == --* ]]; then
+    [ -z "$PROJECT_NAME" ] && PROJECT_NAME="$1"
+    if [ -z "$PROJECT_NAME" ] || [[ "$PROJECT_NAME" == --* ]]; then
         echo -e "\n${RED}Error: Project name is required and cannot start with '--'${NC}"
         echo "Usage: attach <name> --cat=<category> [options]"
         echo "Example: attach myapp --cat=dev"
         return 1
     fi
 
-    local PROJECT_NAME=$1
+    # PROJECT_NAME resolved above (arg, folder picker, or manual input)
 
     # ── Parse arguments ───────────────────────────────────────────
     local CATEGORY=""
@@ -70,16 +105,24 @@ fi
     local IS_JS=false
     local DEV_PORT="3000"
     local WILDCARD=false
+    # Which settings were explicitly given as flags (their TUI picker,
+    # if any, is then skipped — flags always win over the picker).
+    local PHP_SET=false JS_SET=false PORT_SET=false WILDCARD_SET=false
 
     for arg in "$@"; do
         case $arg in
-            --cat=*)  CATEGORY="${arg#*=}" ;;
-            --php=*)  PHP_VERSION="${arg#*=}" ;;
-            --js)     IS_JS=true ;;
-            --port=*) DEV_PORT="${arg#*=}" ;;
-            --wildcard) WILDCARD=true ;;
+            --cat=*)      CATEGORY="${arg#*=}" ;;
+            --php=*)      PHP_VERSION="${arg#*=}"; PHP_SET=true ;;
+            --js)         IS_JS=true; JS_SET=true ;;
+            --port=*)     DEV_PORT="${arg#*=}"; PORT_SET=true ;;
+            --wildcard)   WILDCARD=true; WILDCARD_SET=true ;;
         esac
     done
+
+    # Category from a picked folder (explicit --cat flag wins over it)
+    if [ -z "$CATEGORY" ] && [ -n "$PICKED_CATEGORY" ]; then
+        CATEGORY="$PICKED_CATEGORY"
+    fi
 
     # ── Resolve category (interactive picker when missing + TTY) ───
     if [ -z "$CATEGORY" ] && [ -t 0 ]; then
@@ -100,6 +143,45 @@ fi
         echo ""
         echo "Error: Invalid category '$CATEGORY'. Valid: dev, staging, study"
         return 1
+    fi
+
+    # ── Optional TUI settings (TTY only; skipped when flag given) ──
+    # Flags always win: a setting already passed on the command line is
+    # never asked about. Esc at an optional prompt keeps the default.
+    if [ -t 0 ]; then
+        local _opt=""
+
+        if [ "$JS_SET" = false ]; then
+            if _opt=$(nexa_pick "Mode: " "PHP (auto-detect Laravel / plain)" "JS (reverse proxy)"); then
+                case $_opt in "JS"*) IS_JS=true ;; esac
+            fi
+        fi
+
+        if [ "$IS_JS" = true ]; then
+            if [ "$PORT_SET" = false ]; then
+                if _opt=$(nexa_pick "Dev server port: " "3000 — default" "5173 — Vite default" "Custom — type a port"); then
+                    case $_opt in
+                        "5173"*)   DEV_PORT=5173 ;;
+                        "Custom"*)
+                            local _custom_port=""
+                            read -p "Port: " _custom_port
+                            [[ "$_custom_port" =~ ^[0-9]+$ ]] && DEV_PORT="$_custom_port"
+                            ;;
+                        *)         DEV_PORT=3000 ;;
+                    esac
+                fi
+            fi
+        elif [ "$PHP_SET" = false ]; then
+            if _opt=$(nexa_pick "PHP version: " "8.2 — default" "8.3" "8.4" "8.1" "7.4"); then
+                PHP_VERSION="${_opt%% *}"
+            fi
+        fi
+
+        if [ "$WILDCARD_SET" = false ]; then
+            if _opt=$(nexa_pick "Wildcard SSL (*.domain)? " "No" "Yes — wildcard cert + server_name"); then
+                case $_opt in "Yes"*) WILDCARD=true ;; esac
+            fi
+        fi
     fi
 
     # ── Resolve paths & domain ────────────────────────────────────

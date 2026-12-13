@@ -100,10 +100,7 @@ run_menu() {
             read -p "Project name: " _menu_name
             [ -n "$_menu_name" ] && run_newsite "$_menu_name"
             ;;
-        attach*)
-            read -p "Project name: " _menu_name
-            [ -n "$_menu_name" ] && run_attachsite "$_menu_name"
-            ;;
+        attach*)   run_attachsite ;;   # no args: project/category/settings TUI
         del*)    run_delsite ;;
         dns*)    run_dns ;;
         config*) run_config ;;

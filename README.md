@@ -85,6 +85,7 @@ Nova Nexa uses [fzf](https://github.com/junegunn/fzf) fuzzy pickers wherever you
 
 - **`nexa > menu`** — command palette: fuzzy-pick any command instead of typing it.
 - **`del` with no arguments** — pick the site to delete from a fuzzy list.
+- **`attach` with no arguments** — full TUI flow: pick an existing project folder (category follows automatically) or type a name, then optionally set mode (PHP/JS), PHP version, dev-server port, and wildcard SSL. Any setting already passed as a flag (`--php`, `--js`, `--port`, `--wildcard`, `--cat`) skips its picker; `Esc` keeps the default.
 - **`new <name>` / `attach <name>` without `--cat`** — pick the category (and, for `new`, the project type: PHP, Laravel, React, Vue, Next.js, Nuxt, Express) interactively.
 - **`config` and `dns` menus** — pick an option instead of typing its number.
 - **`phpswitch` with no version** — pick the PHP version.
