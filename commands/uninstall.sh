@@ -79,7 +79,7 @@ run_uninstall() {
     echo -e "    Unregister-ScheduledTask -TaskName 'WSL-Hosts-Sync' -Confirm:\$false"
     echo -e "    Get-DnsClientNrptRule | Where-Object {\$_.Namespace -like '*.test'} |"
     echo -e "        Remove-DnsClientNrptRule -Force"
-    echo -e "    Remove-Item -Recurse -Force \"\$env:ProgramData\\nexa-dns\""
+    echo -e "    Remove-Item -Recurse -Force \"\$env:ProgramData\\\\nexa-dns\""
     echo -e "  (Closing session...)\n"
 
     # Exit the main loop in main.sh by exiting with a special code or just exiting

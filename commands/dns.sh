@@ -39,13 +39,13 @@ run_dns() {
     if [ "$mode" = "mirrored" ]; then
         echo -e "\n  ${YELLOW}⚠ Mirrored mode is active — wildcard DNS will not work from Windows.${NC}"
         echo -e "  To switch to NAT mode (the default):"
-        echo -e "    1. In Windows Notepad open: ${CYAN}%UserProfile%\\.wslconfig${NC}"
+        echo -e "    1. In Windows Notepad open: ${CYAN}%UserProfile%\\\\.wslconfig${NC}"
         echo -e "    2. Delete the line: ${CYAN}networkingMode=mirrored${NC}"
         echo -e "    3. In PowerShell run: ${CYAN}wsl --shutdown${NC}"
-        echo -e "    4. Reopen your WSL terminal and run: ${CYAN}nexa dns${NC}"
+        echo -e "    4. Reopen your WSL terminal and run: ${CYAN}nexa > settings → DNS / NRPT status & refresh${NC}"
     elif [ "$mode" != "nat" ]; then
         echo -e "\n  ${YELLOW}⚠ Could not confirm NAT mode — if subdomains fail to resolve from Windows,"
-        echo -e "  check %UserProfile%\\.wslconfig for a networkingMode=mirrored line and remove it.${NC}"
+        echo -e "  check %UserProfile%\\\\.wslconfig for a networkingMode=mirrored line and remove it.${NC}"
     elif [ "$ip" != "$last_ip" ]; then
         echo -e "\n  ${YELLOW}⚠ WSL IP changed since last sync — refresh recommended.${NC}"
     fi

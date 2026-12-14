@@ -32,7 +32,7 @@ BIN_LINK="/usr/local/bin/nexa"
 # run this install.sh from the extracted folder — the installer then
 # always matches the code being installed (see README).
 # The chosen source is recorded in ~/.config/nexa/config.sh so that
-# 'nexa update' keeps following the same branch.
+# 'nexa > settings → Update' keeps following the same branch.
 NEXA_REPO="${NEXA_REPO:-azrilsyamin/nova-nexa}"
 NEXA_BRANCH="${NEXA_BRANCH:-main}"
 # Version tags (v1.0.0, v2.1.3-rc1) live under refs/tags, everything else
@@ -175,12 +175,12 @@ if [ ! -f "$CONFIG_FILE" ]; then
 
     cat > "$CONFIG_FILE" << EOF
 # Nova Nexa Configuration File
-# Edit this file or run 'nexa config' to change settings.
+# Edit this file or run 'nexa > settings → Config' to change settings.
 
 # Path to the WSL Hosts Sync folder (Windows-side bridge)
 NEXA_HOSTS_SYNC_DIR="/mnt/${drive_lower}/wsl-hosts-sync"
 
-# Source repository and branch for 'nexa update' — follows whatever you
+# Source repository and branch for the updater — follows whatever you
 # installed from. Change here to retarget updates (e.g. to a fork or a
 # different branch) without reinstalling.
 NEXA_REPO="${NEXA_REPO}"
@@ -189,7 +189,7 @@ EOF
 
     echo -e "  ${GREEN}✓ Config saved to $CONFIG_FILE${NC}"
     echo -e "  ${YELLOW}Note: the first-setup folder (Windows setup scripts + SSL root CA)${NC}"
-    echo -e "  ${YELLOW}will be created automatically under ${drive_letter}:\\wsl-hosts-sync\\.${NC}"
+    echo -e "  ${YELLOW}will be created automatically under ${drive_letter}:\\\\wsl-hosts-sync\\\\.${NC}"
 else
     # Config already exists (reinstall/upgrade) — keep the user's Hosts Sync
     # setting, but make sure the update source reflects THIS installation.
@@ -220,7 +220,7 @@ NX_SYNC_DIR="${NEXA_HOSTS_SYNC_DIR:-/mnt/c/wsl-hosts-sync}"
 NX_FIRST_SETUP="$NX_SYNC_DIR/first-setup"
 NX_MNT_DRIVE=$(echo "$NX_SYNC_DIR" | cut -d/ -f3)
 NX_WIN_DRIVE=$(echo "$NX_MNT_DRIVE" | tr '[:lower:]' '[:upper:]')
-NX_WIN_FIRST_SETUP="${NX_WIN_DRIVE}:\\wsl-hosts-sync\\first-setup"
+NX_WIN_FIRST_SETUP="${NX_WIN_DRIVE}:\\\\wsl-hosts-sync\\\\first-setup"
 
 mkdir -p "$NX_FIRST_SETUP" 2>/dev/null
 if [ -d "$NX_FIRST_SETUP" ]; then
@@ -244,15 +244,15 @@ if [ -d "$NX_FIRST_SETUP" ]; then
         fi
     fi
     if [ "$NX_PS1_STAGED" = true ]; then
-        echo -e "${GREEN}✓ Windows setup scripts staged at ${NX_WIN_FIRST_SETUP}\\${NC}"
+        echo -e "${GREEN}✓ Windows setup scripts staged at ${NX_WIN_FIRST_SETUP}\\\\${NC}"
         echo -e "  ${YELLOW}Run once as Administrator in PowerShell:${NC}"
-        echo -e "  ${GREEN}powershell -ExecutionPolicy Bypass -File ${NX_WIN_FIRST_SETUP}\\install-nrpt-autorun.ps1${NC}"
+        echo -e "  ${GREEN}powershell -ExecutionPolicy Bypass -File ${NX_WIN_FIRST_SETUP}\\\\install-nrpt-autorun.ps1${NC}"
     else
         echo -e "${YELLOW}⚠ Windows setup scripts were NOT staged to ${NX_FIRST_SETUP}.${NC}"
         echo -e "  ${YELLOW}Copy ${INSTALL_DIR}/windows/*.ps1 there manually, then run install-nrpt-autorun.ps1 as Administrator.${NC}"
     fi
     if [ "$NX_CA_STAGED" = true ]; then
-        echo -e "${GREEN}✓ mkcert root CA staged at ${NX_WIN_FIRST_SETUP}\\rootCA.pem${NC}"
+        echo -e "${GREEN}✓ mkcert root CA staged at ${NX_WIN_FIRST_SETUP}\\\\rootCA.pem${NC}"
     elif [ "$NX_CA_PRESENT" = true ]; then
         echo -e "${YELLOW}⚠ Could not copy the mkcert root CA to ${NX_FIRST_SETUP} — copy ${NX_CA_ROOT} there manually.${NC}"
     fi
@@ -282,7 +282,7 @@ fi
 # 8. NRPT auto-refresh hook for bashrc (always — does not depend on full setup)
 #    Triggers a Windows NRPT refresh whenever the WSL IP changes (e.g. after
 #    `wsl --shutdown`) without auto-starting WSL on Windows boot. Reads the
-#    nexa config so it honours a custom Windows drive letter. The block is
+#    nexa > settings → Config so it honours a custom Windows drive letter. The block is
 #    wrapped in begin/end markers so uninstall can remove it safely.
 if ! grep -q "Nova Nexa NRPT hook >>>" ~/.bashrc; then
     cat >> ~/.bashrc << 'NRPT_HOOK'
@@ -331,11 +331,11 @@ echo -e "    2. Type ${GREEN}nexa new myapp --cat=dev${NC} to create a project."
 echo -e "    3. Type ${GREEN}phpswitch 8.3${NC} to switch PHP versions instantly."
 
 echo -e "\n${YELLOW}  Windows setup (one-time, PowerShell as Administrator):${NC}"
-echo -e "    Scripts are already staged in ${GREEN}${NX_WIN_FIRST_SETUP}\\${NC} — no download needed."
-echo -e "    1. NRPT/DNS : ${GREEN}powershell -ExecutionPolicy Bypass -File ${NX_WIN_FIRST_SETUP}\\install-nrpt-autorun.ps1${NC}"
-echo -e "    2. SSL trust: ${GREEN}certutil -addstore -f \"ROOT\" \"${NX_WIN_FIRST_SETUP}\\rootCA.pem\"${NC} ${YELLOW}(only if rootCA.pem is there)${NC}"
+echo -e "    Scripts are already staged in ${GREEN}${NX_WIN_FIRST_SETUP}\\\\${NC} — no download needed."
+echo -e "    1. NRPT/DNS : ${GREEN}powershell -ExecutionPolicy Bypass -File ${NX_WIN_FIRST_SETUP}\\\\install-nrpt-autorun.ps1${NC}"
+echo -e "    2. SSL trust: ${GREEN}certutil -addstore -f \"ROOT\" \"${NX_WIN_FIRST_SETUP}\\\\rootCA.pem\"${NC} ${YELLOW}(only if rootCA.pem is there)${NC}"
 echo -e "    ${YELLOW}After that, DNS/SSL refreshing is automatic on every logon & WSL restart.${NC}"
-echo -e "    ${YELLOW}(Check anytime with: ${GREEN}nexa dns${NC}${YELLOW} — it also detects wrong WSL networking mode)${NC}"
+echo -e "    ${YELLOW}(Check anytime with: ${GREEN}nexa > settings → DNS / NRPT${NC}${YELLOW} — it also detects wrong WSL networking mode)${NC}"
 
 echo -e "\n${BLUE}══════════════════════════════════════════════════════════════${NC}"
 

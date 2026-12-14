@@ -23,19 +23,14 @@ Once installed, the `nexa` command gives you an interactive REPL interface to ma
 | `new` | Create a new project (PHP, Laravel, React, Next.js, Vue, etc.) from scratch. Auto-configures SSL, Nginx, and Windows hosts. |
 | `attach` | Attach an existing folder (e.g., cloned from Git) to Nginx and generate SSL certificates instantly. |
 | `del` | Completely delete a project, including its folder, Nginx config, SSL certs, and hosts entry. |
-| `dns` | DNS status & manual NRPT refresh (wildcard subdomain support). |
+| `settings` | Settings hub — pick DNS / NRPT status & refresh, Config, Update, or Uninstall. |
 | `menu` | Command palette — fuzzy-pick a command instead of typing it (fzf). |
-| `config` | Manage Nova Nexa settings (e.g. Windows drive letter). |
-| `update` | Automatically check and apply Nova Nexa updates from GitHub. |
-| `uninstall` | Completely remove Nova Nexa and its configuration from your system. |
 
 > 💡 The project list is shown automatically after every action. No `list` command needed.
 
 ### 3. Utility Commands
 - `phpswitch <version>`: Instantly switch the active PHP version for CLI and Composer (e.g., `phpswitch 8.2`); bare `phpswitch` opens a version picker when fzf is installed.
-- `nexa config`: Change settings like the Windows Hosts Sync drive on the fly.
-- `nexa update`: Interactive update checker.
-- `nexa uninstall`: Clean uninstaller for the CLI tool.
+- `nexa > settings`: hub for DNS/NRPT status & refresh, Config (Windows Hosts Sync drive, update source), Update, and Uninstall.
 
 ## ⚙️ Installation
 
@@ -48,7 +43,7 @@ Once installed, the `nexa` command gives you an interactive REPL interface to ma
 
 ```bash
 curl -L -o nexa.zip https://github.com/azrilsyamin/nova-nexa/archive/refs/heads/main.zip
-unzip nexa.zip && cd nova-nexa-main
+unzip nexa.zip && cd Nova-Nexa-main
 bash install.sh
 ```
 
@@ -58,26 +53,26 @@ During installation, you will be prompted:
 - Press **`n`** if your environment is already set up and you only want to install the `nexa` CLI tool.
 
 ### Installing from a different branch, tag, or fork
-Download the zip for the branch/tag/fork you want, unzip it, and run **its** `install.sh` with the matching environment variables — the installer you run is then always the one shipped with that exact code. The variables tell `nexa update` to keep following the same source afterwards:
+Download the zip for the branch/tag/fork you want, unzip it, and run **its** `install.sh` with the matching environment variables — the installer you run is then always the one shipped with that exact code. The variables tell the updater (`nexa > settings → Update`) to keep following the same source afterwards:
 
 ```bash
 # From another branch
 curl -L -o nexa.zip https://github.com/azrilsyamin/nova-nexa/archive/refs/heads/testing.zip
-unzip nexa.zip && cd nova-nexa-testing
+unzip nexa.zip && cd Nova-Nexa-testing
 NEXA_BRANCH=testing bash install.sh
 
 # Pinned to a release tag
 curl -L -o nexa.zip https://github.com/azrilsyamin/nova-nexa/archive/refs/tags/v1.1.0.zip
-unzip nexa.zip && cd nova-nexa-*
+unzip nexa.zip && cd Nova-Nexa-*
 NEXA_BRANCH=v1.1.0 bash install.sh
 
 # From a fork (branch names with "/" are supported — URL-encode them in the zip URL)
 curl -L -o nexa.zip https://github.com/yourname/nova-nexa/archive/refs/heads/feature%2Fx.zip
-unzip nexa.zip && cd nova-nexa-*
+unzip nexa.zip && cd Nova-Nexa-*
 NEXA_REPO=yourname/nova-nexa NEXA_BRANCH=feature/x bash install.sh
 ```
 
-The chosen source is saved to `~/.config/nexa/config.sh`, so `nexa update` keeps following that same branch/tag/fork — it will not silently fall back to `main`. You can retarget it anytime with `nexa config → Change update source`, or by editing the config file.
+The chosen source is saved to `~/.config/nexa/config.sh`, so the updater keeps following that same branch/tag/fork — it will not silently fall back to `main`. You can retarget it anytime with `nexa > settings → Config → Change update source`, or by editing the config file.
 
 ## 💻 Usage
 
@@ -94,8 +89,9 @@ Nova Nexa uses [fzf](https://github.com/junegunn/fzf) fuzzy pickers wherever you
 - **`nexa > menu`** — command palette: fuzzy-pick a command instead of typing it.
 - **`del` with no arguments** — pick the site to delete from a fuzzy list.
 - **`attach` with no arguments** — full TUI flow: pick an existing project folder (category follows automatically) or type a name, then optionally set mode (PHP/JS), PHP version, dev-server port, and wildcard SSL. Any setting already passed as a flag (`--php`, `--js`, `--port`, `--wildcard`, `--cat`) skips its picker; `Esc` keeps the default.
-- **`new <name>` / `attach <name>` without `--cat`** — pick the category (and, for `new`, the project type: PHP, Laravel, React, Vue, Next.js, Nuxt, Express) interactively.
-- **`config` and `dns` menus** — pick an option instead of typing its number.
+- **`new` with no arguments** — full TUI flow: type a project name, then pick the category and project type (PHP, Laravel, React, Vue, Next.js, Nuxt, Express) interactively.
+- **`new <name>` / `attach <name>` without `--cat`** — pick the category interactively.
+- **`settings` hub and the `config`/`dns` sub-menus** — pick an option instead of typing its number.
 - **`phpswitch` with no version** — pick the PHP version.
 
 The installer installs `fzf` automatically (`sudo apt install fzf` to add it manually later). **fzf is optional**: without it — or when input is piped, e.g. in scripts — every picker falls back to the classic numbered/text prompt, and fully-flagged commands (`new myapp --cat=dev --laravel=11`) behave exactly as before. Press `Esc`/`Ctrl-C` in a picker to cancel.
@@ -145,7 +141,7 @@ Open **PowerShell as Administrator** and run:
 New-Item -ItemType Directory -Force -Path "C:\wsl-hosts-sync"
 ```
 
-> 💡 **Custom Drive:** You can use any drive (D:, E:, etc.). Use the **same drive letter** when prompted during Nova Nexa installation, or run `nexa config` to update it later.
+> 💡 **Custom Drive:** You can use any drive (D:, E:, etc.). Use the **same drive letter** when prompted during Nova Nexa installation, or run `nexa > settings → Config` to update it later.
 
 ### Step 2: Create PowerShell Watcher Script
 
@@ -351,7 +347,7 @@ This registers a Scheduled Task (`Nexa WSL DNS NRPT Sync`) that runs at every lo
 Start-ScheduledTask -TaskName 'Nexa WSL DNS NRPT Sync'
 ```
 
-> `nexa update` refreshes the `first-setup` scripts automatically — re-run the installer script above (as Administrator) whenever it reports the NRPT worker changed. Trust the SSL root CA once as described in [Step 6](#step-6-trust-the-mkcert-root-ca-one-time--required-for-https).
+> `settings → Update` refreshes the `first-setup` scripts automatically — re-run the installer script above (as Administrator) whenever it reports the NRPT worker changed. Trust the SSL root CA once as described in [Step 6](#step-6-trust-the-mkcert-root-ca-one-time--required-for-https).
 
 ### Verify (IMPORTANT: use Resolve-DnsName / ping, NOT nslookup)
 `nslookup` queries the DNS adapter directly, **bypassing NRPT**, and will falsely report failure. Use `Resolve-DnsName` or `ping`:
@@ -375,14 +371,15 @@ This generates a single mkcert certificate covering both `myapp.dev.test` and `*
 
 > **nginx limitation:** `*.example.com` in `server_name` matches only one subdomain level (`a.example.com` yes, `a.b.example.com` no). For deeper nesting, use separate server blocks — outside v1.1.0 scope.
 
-### Manual refresh (`nexa dns`)
+### Manual refresh (`nexa > settings → DNS / NRPT status & refresh`)
 If `.test` domains stop resolving (e.g. after `wsl --shutdown` without logging out of Windows), run:
 
 ```bash
-nexa > dns
+nexa > settings
+# then pick: DNS / NRPT status & refresh
 ```
 
-This shows dnsmasq status, current vs last-synced WSL IP, and lets you queue a manual NRPT refresh that the Windows watcher applies in ~3 seconds. The menu can also test wildcard resolution on the WSL side (`probe.dev.test` against dnsmasq) and view the generated `/etc/dnsmasq.d/nexa.conf`.
+Opening DNS/NRPT from settings shows dnsmasq status, current vs last-synced WSL IP, and lets you queue a manual NRPT refresh that the Windows watcher applies in ~3 seconds. The DNS menu can also test wildcard resolution on the WSL side (`probe.dev.test` against dnsmasq) and view the generated `/etc/dnsmasq.d/nexa.conf`.
 
 ---
 

@@ -81,14 +81,14 @@ run_config() {
             local win_drive
             win_drive=$(echo "$current_drive" | tr '[:lower:]' '[:upper:]')
             echo -e "\n${YELLOW}Windows setup (run once, PowerShell as Administrator):${NC}"
-            echo -e "  Scripts are already staged in ${GREEN}${win_drive}:\\wsl-hosts-sync\\first-setup\\${NC} — no download needed."
-            echo -e "  1. DNS/NRPT : ${GREEN}powershell -ExecutionPolicy Bypass -File ${win_drive}:\\wsl-hosts-sync\\first-setup\\install-nrpt-autorun.ps1${NC}"
-            echo -e "  2. SSL trust: ${GREEN}certutil -addstore -f \"ROOT\" \"${win_drive}:\\wsl-hosts-sync\\first-setup\\rootCA.pem\"${NC}"
+            echo -e "  Scripts are already staged in ${GREEN}${win_drive}:\\\\wsl-hosts-sync\\\\first-setup\\\\${NC} — no download needed."
+            echo -e "  1. DNS/NRPT : ${GREEN}powershell -ExecutionPolicy Bypass -File ${win_drive}:\\\\wsl-hosts-sync\\\\first-setup\\\\install-nrpt-autorun.ps1${NC}"
+            echo -e "  2. SSL trust: ${GREEN}certutil -addstore -f \"ROOT\" \"${win_drive}:\\\\wsl-hosts-sync\\\\first-setup\\\\rootCA.pem\"${NC}"
             echo ""
-            echo -e "${YELLOW}Manual refresh:${NC} ${GREEN}nexa dns${NC} (choose option 1)"
+            echo -e "${YELLOW}Manual refresh:${NC} ${GREEN}nexa > settings → DNS / NRPT status & refresh${NC}"
             ;;
         "Change update source (repo / branch)")
-            echo -e "\n  ${CYAN}Update source controls which repo/branch 'nexa update' pulls from.${NC}"
+            echo -e "\n  ${CYAN}Update source controls which repo/branch the updater pulls from.${NC}"
             echo -e "  Current: ${YELLOW}${current_repo} @ ${current_branch}${NC}"
             echo ""
 
@@ -152,7 +152,7 @@ run_config() {
 
             source "$CONFIG_FILE"
             echo -e "\n  ${GREEN}✓ Update source is now: ${NEXA_REPO} @ ${NEXA_BRANCH}${NC}"
-            echo -e "  ${YELLOW}Takes effect on next 'nexa update'.${NC}"
+            echo -e "  ${YELLOW}Takes effect on next settings → Update.${NC}"
             ;;
         *)
             echo "  Cancelled."

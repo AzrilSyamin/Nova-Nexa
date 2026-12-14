@@ -40,7 +40,7 @@ run_newsite() {
     local CERTS_DIR="$HOME/.local/share/mkcert"
 
     # ── Show help ─────────────────────────────────────────────────
-    if [ -z "$1" ] || [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
+    if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
         nexa_header "NOVA NEXA - NEW SITE"
         echo -e "\nUsage: ${GREEN}new${NC} <name> --cat=<category> [options]\n"
 
@@ -75,15 +75,24 @@ run_newsite() {
         return 0
     fi
 
+    # ── Interactive name prompt (bare 'new' on a TTY) ────────────
+    # Mirrors attach: no name given → ask for one; the category and
+    # project-type pickers below then engage automatically.
+    # Non-TTY callers keep the original name-required error.
+    local PROJECT_NAME=""
+    if [ -z "$1" ] && [ -t 0 ]; then
+        read -p "Project name: " PROJECT_NAME
+        [ -z "$PROJECT_NAME" ] && { echo "Cancelled."; return 0; }
+    fi
+    [ -z "$PROJECT_NAME" ] && PROJECT_NAME="$1"
+
     # ── Validate basic input ──────────────────────────────────────
-    if [ -z "$1" ] || [[ "$1" == --* ]]; then
+    if [ -z "$PROJECT_NAME" ] || [[ "$PROJECT_NAME" == --* ]]; then
         echo -e "\n${RED}Error: Project name is required and cannot start with '--'${NC}"
         echo "Usage: new <name> --cat=<category> [options]"
         echo "Example: new myapp --cat=dev"
         return 1
     fi
-
-    local PROJECT_NAME=$1
 
     # ── Parse arguments ───────────────────────────────────────────
     local CATEGORY=""

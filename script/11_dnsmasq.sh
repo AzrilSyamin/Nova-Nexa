@@ -37,7 +37,7 @@ if [ "$NEXA_NET_MODE" = "mirrored" ]; then
     echo -e "  will not resolve from Windows until you switch to NAT mode:"
     echo ""
     echo -e "  ${CYAN}How to switch to NAT mode:${NC}"
-    echo -e "    1. In Windows, open this file in Notepad: ${CYAN}%UserProfile%\\.wslconfig${NC}"
+    echo -e "    1. In Windows, open this file in Notepad: ${CYAN}%UserProfile%\\\\.wslconfig${NC}"
     echo -e "    2. Delete the line: ${CYAN}networkingMode=mirrored${NC}"
     echo -e "       (if the file does not exist, you are already on NAT mode)"
     echo -e "    3. In PowerShell, run: ${CYAN}wsl --shutdown${NC}"
@@ -49,7 +49,7 @@ if [ "$NEXA_NET_MODE" = "mirrored" ]; then
 elif [ "$NEXA_NET_MODE" = "unknown" ]; then
     echo -e "${YELLOW}⚠ Could not verify WSL networking mode (wslinfo unavailable / custom resolv.conf).${NC}"
     echo -e "  Wildcard DNS requires NAT mode (the default). If subdomains do not"
-    echo -e "  resolve from Windows later, open %UserProfile%\\.wslconfig in Notepad,"
+    echo -e "  resolve from Windows later, open %UserProfile%\\\\.wslconfig in Notepad,"
     echo -e "  remove any networkingMode=mirrored line, then run: wsl --shutdown"
     echo ""
 fi

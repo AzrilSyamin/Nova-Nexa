@@ -47,4 +47,4 @@ fi
 
 echo -e "${BLUE}Windows SSL trust (one-time): rootCA.pem has been copied to ${NX_FIRST_SETUP}/.${NC}"
 echo -e "${BLUE}In PowerShell as Administrator, run:${NC}"
-echo -e "${GREEN}  certutil -addstore -f \"ROOT\" \"${NX_WIN_DRIVE}:\\wsl-hosts-sync\\first-setup\\rootCA.pem\"${NC}"
+echo -e "${GREEN}  certutil -addstore -f \"ROOT\" \"${NX_WIN_DRIVE}:\\\\wsl-hosts-sync\\\\first-setup\\\\rootCA.pem\"${NC}"

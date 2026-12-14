@@ -1,7 +1,7 @@
 run_update() {
     local INSTALL_DIR="/opt/nexa"
     # Source repo/branch come from ~/.config/nexa/config.sh (set by the
-    # installer, editable there or via 'nexa config'). Defaults keep old
+    # installer, editable there or via settings → Config). Defaults keep old
     # behaviour: upstream main.
     local REPO="${NEXA_REPO:-azrilsyamin/nova-nexa}"
     local BRANCH="${NEXA_BRANCH:-main}"
@@ -18,7 +18,7 @@ run_update() {
 
     # Stage (refresh) the Windows first-setup scripts from the installed
     # copy in $INSTALL_DIR/windows. Idempotent — called early so a plain
-    # 'nexa update' self-heals first-setup even when already on the latest
+    # 'Update' self-heals first-setup even when already on the latest
     # version (machines that installed before the staging feature existed
     # were never refreshed, because the version number did not change and
     # the old flow returned early), and again after a successful replace
@@ -40,7 +40,7 @@ run_update() {
             _win_drive=$(echo "$_sync_dir" | cut -d/ -f3 | tr '[:lower:]' '[:upper:]')
             echo -e "  ${GREEN}✓ Windows scripts staged in ${_first_setup}${NC}"
             echo -e "  ${YELLOW}Run/re-run as Administrator if needed:${NC}"
-            echo -e "  ${GREEN}powershell -ExecutionPolicy Bypass -File ${_win_drive}:\\wsl-hosts-sync\\first-setup\\install-nrpt-autorun.ps1${NC}"
+            echo -e "  ${GREEN}powershell -ExecutionPolicy Bypass -File ${_win_drive}:\\\\wsl-hosts-sync\\\\first-setup\\\\install-nrpt-autorun.ps1${NC}"
         else
             echo -e "  ${RED}✗ Windows scripts could NOT be staged to ${_first_setup}.${NC}"
             echo -e "  ${YELLOW}Copy ${INSTALL_DIR}/windows/*.ps1 there manually.${NC}"

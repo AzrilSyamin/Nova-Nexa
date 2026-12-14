@@ -53,13 +53,10 @@ nexa_help() {
     printf "  ${GREEN}%-10s${NC} %-40s\n" "new" "Create a new site (PHP/Laravel/JS/React/Next/etc)"
     printf "  ${YELLOW}%-10s${NC} %-40s\n" "attach" "Attach existing project folder to Nginx + SSL"
     printf "  ${RED}%-10s${NC} %-40s\n" "del" "Remove site configuration and SSL"
-    printf "  ${CYAN}%-10s${NC} %-40s\n" "dns" "DNS status & manual NRPT refresh"
-    printf "  ${CYAN}%-10s${NC} %-40s\n" "help" "Show this help menu"
-    printf "  ${WHITE}%-10s${NC} %-40s\n" "config" "Manage Nova Nexa settings"
-    printf "  ${CYAN}%-10s${NC} %-40s\n" "update" "Check and apply Nova Nexa updates"
-    printf "  ${RED}%-10s${NC} %-40s\n" "uninstall" "Completely remove Nova Nexa from system"
-    printf "  ${WHITE}%-10s${NC} %-40s\n" "exit" "Exit Nova Nexa"
+    printf "  ${CYAN}%-10s${NC} %-40s\n" "settings" "Settings hub: DNS, Config, Update, Uninstall"
     printf "  ${CYAN}%-10s${NC} %-40s\n" "menu" "Command palette (fzf picker, if installed)"
+    printf "  ${WHITE}%-10s${NC} %-40s\n" "help" "Show this help menu"
+    printf "  ${WHITE}%-10s${NC} %-40s\n" "exit" "Exit Nova Nexa"
 
     echo -e "\n${YELLOW}Project Categories:${NC}"
     echo -e "  Nova Nexa organizes projects into three categories:"
@@ -87,9 +84,7 @@ run_menu() {
             "new — Create a new site" \
             "attach — Attach existing project" \
             "del — Delete a site (site picker)" \
-            "dns — DNS status & NRPT refresh" \
-            "config — Settings" \
-            "update — Check and apply updates" \
+            "settings — DNS, Config, Update, Uninstall" \
             "help — Show help" \
             "exit — Exit Nova Nexa"); then
         return 0
@@ -101,12 +96,34 @@ run_menu() {
             [ -n "$_menu_name" ] && run_newsite "$_menu_name"
             ;;
         attach*)   run_attachsite ;;   # no args: project/category/settings TUI
-        del*)    run_delsite ;;
-        dns*)    run_dns ;;
-        config*) run_config ;;
-        update*) run_update ;;
-        help*)   nexa_help ;;
-        exit*)   echo "Goodbye!"; exit 0 ;;
+        del*)      run_delsite ;;
+        settings*) run_settings ;;
+        help*)     nexa_help ;;
+        exit*)     echo "Goodbye!"; exit 0 ;;
+    esac
+}
+
+# ── Settings hub (nexa > settings) ───────────────────────────────────
+# System-level commands live one level down so the top-level prompt
+# stays focused on project work (new / attach / del). Picks with fzf
+# when available, numbered fallback otherwise; Esc/Back returns.
+run_settings() {
+    local sel=""
+    if ! sel=$(nexa_pick "Settings: " \
+            "DNS / NRPT status & refresh" \
+            "Config — hosts sync drive & update source" \
+            "Update — check and apply updates" \
+            "Uninstall Nova Nexa" \
+            "Back / Cancel"); then
+        return 0
+    fi
+
+    case $sel in
+        DNS*)       run_dns ;;
+        Config*)    run_config ;;
+        Update*)    run_update ;;
+        Uninstall*) run_uninstall ;;
+        *)          ;;
     esac
 }
 
@@ -133,20 +150,12 @@ while true; do
         del)
             run_delsite "$@"
             wait_user ;;
-        dns)
-            run_dns
-            wait_user ;;
-        config)
-            run_config
+        settings)
+            run_settings
             wait_user ;;
         menu)
             run_menu
             wait_user ;;
-        update)
-            run_update
-            wait_user ;;
-        uninstall)
-            run_uninstall ;;
         help | -h | --help)
             nexa_help
             # Add a small pause so user can read before screen clears
