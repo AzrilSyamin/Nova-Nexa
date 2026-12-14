@@ -154,6 +154,7 @@ run_delsite() {
     # ══════════════════════════════════════════
 
     local DOMAIN=""
+    local KEEP=false
 
     if [ -z "$1" ]; then
         # Interactive mode: fuzzy-pick the site with fzf when available,

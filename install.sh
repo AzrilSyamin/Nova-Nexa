@@ -27,7 +27,9 @@ BIN_LINK="/usr/local/bin/nexa"
 
 # Source repository. Override to install from a fork or a different branch:
 #   NEXA_REPO=yourname/nova-nexa NEXA_BRANCH=testing bash install.sh
-#   curl -sSL <url> | NEXA_BRANCH=testing bash        (piped install)
+# Official install: download the repo zip (branch/tag/fork), unzip, and
+# run this install.sh from the extracted folder — the installer then
+# always matches the code being installed (see README).
 # The chosen source is recorded in ~/.config/nexa/config.sh so that
 # 'nexa update' keeps following the same branch.
 NEXA_REPO="${NEXA_REPO:-azrilsyamin/nova-nexa}"
@@ -221,20 +223,38 @@ NX_WIN_FIRST_SETUP="${NX_WIN_DRIVE}:\\wsl-hosts-sync\\first-setup"
 
 mkdir -p "$NX_FIRST_SETUP" 2>/dev/null
 if [ -d "$NX_FIRST_SETUP" ]; then
+    NX_PS1_STAGED=false
     if [ -d "$INSTALL_DIR/windows" ]; then
         cp "$INSTALL_DIR/windows"/*.ps1 "$NX_FIRST_SETUP/" 2>/dev/null
+        [ -f "$NX_FIRST_SETUP/install-nrpt-autorun.ps1" ] && NX_PS1_STAGED=true
     fi
     # mkcert root CA (needed on Windows for browsers to trust .test HTTPS).
     # script/08_mkcert.sh already copies it when a config exists; copy again
     # here so a fresh install (config written after step 2) lands on the
     # correct drive.
+    NX_CA_STAGED=false
+    NX_CA_PRESENT=false
     if command -v mkcert >/dev/null 2>&1; then
         NX_CA_ROOT="$(mkcert -CAROOT 2>/dev/null)/rootCA.pem"
-        [ -f "$NX_CA_ROOT" ] && cp "$NX_CA_ROOT" "$NX_FIRST_SETUP/rootCA.pem" 2>/dev/null
+        if [ -f "$NX_CA_ROOT" ]; then
+            NX_CA_PRESENT=true
+            cp "$NX_CA_ROOT" "$NX_FIRST_SETUP/rootCA.pem" 2>/dev/null
+            [ -f "$NX_FIRST_SETUP/rootCA.pem" ] && NX_CA_STAGED=true
+        fi
     fi
-    echo -e "${GREEN}✓ Windows setup scripts staged at ${NX_WIN_FIRST_SETUP}\\${NC}"
-    echo -e "  ${YELLOW}Run once as Administrator in PowerShell:${NC}"
-    echo -e "  ${GREEN}powershell -ExecutionPolicy Bypass -File ${NX_WIN_FIRST_SETUP}\\install-nrpt-autorun.ps1${NC}"
+    if [ "$NX_PS1_STAGED" = true ]; then
+        echo -e "${GREEN}✓ Windows setup scripts staged at ${NX_WIN_FIRST_SETUP}\\${NC}"
+        echo -e "  ${YELLOW}Run once as Administrator in PowerShell:${NC}"
+        echo -e "  ${GREEN}powershell -ExecutionPolicy Bypass -File ${NX_WIN_FIRST_SETUP}\\install-nrpt-autorun.ps1${NC}"
+    else
+        echo -e "${YELLOW}⚠ Windows setup scripts were NOT staged to ${NX_FIRST_SETUP}.${NC}"
+        echo -e "  ${YELLOW}Copy ${INSTALL_DIR}/windows/*.ps1 there manually, then run install-nrpt-autorun.ps1 as Administrator.${NC}"
+    fi
+    if [ "$NX_CA_STAGED" = true ]; then
+        echo -e "${GREEN}✓ mkcert root CA staged at ${NX_WIN_FIRST_SETUP}\\rootCA.pem${NC}"
+    elif [ "$NX_CA_PRESENT" = true ]; then
+        echo -e "${YELLOW}⚠ Could not copy the mkcert root CA to ${NX_FIRST_SETUP} — copy ${NX_CA_ROOT} there manually.${NC}"
+    fi
 else
     echo -e "${YELLOW}Note: could not create ${NX_FIRST_SETUP} (Windows drive not accessible?).${NC}"
     echo -e "  ${YELLOW}Create it manually and copy the windows/*.ps1 files from ${INSTALL_DIR}/windows/.${NC}"

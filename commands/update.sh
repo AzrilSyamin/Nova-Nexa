@@ -16,9 +16,44 @@ run_update() {
     fi
     local TAGS_API="https://api.github.com/repos/${REPO}/tags"
 
+    # Stage (refresh) the Windows first-setup scripts from the installed
+    # copy in $INSTALL_DIR/windows. Idempotent — called early so a plain
+    # 'nexa update' self-heals first-setup even when already on the latest
+    # version (machines that installed before the staging feature existed
+    # were never refreshed, because the version number did not change and
+    # the old flow returned early), and again after a successful replace
+    # so the NEW scripts are staged.
+    _stage_first_setup() {
+        local _sync_dir="${NEXA_HOSTS_SYNC_DIR:-/mnt/c/wsl-hosts-sync}"
+        local _first_setup="${_sync_dir}/first-setup"
+        if [ ! -d "$INSTALL_DIR/windows" ]; then
+            echo -e "  ${YELLOW}⚠ ${INSTALL_DIR}/windows not found — skipping Windows script staging.${NC}"
+            return 0
+        fi
+        if ! mkdir -p "$_first_setup" 2>/dev/null; then
+            echo -e "  ${YELLOW}⚠ Could not create ${_first_setup} (Windows drive not accessible?) — skipping Windows script staging.${NC}"
+            return 0
+        fi
+        cp "$INSTALL_DIR/windows"/*.ps1 "$_first_setup/" 2>/dev/null
+        if [ -f "$_first_setup/install-nrpt-autorun.ps1" ]; then
+            local _win_drive
+            _win_drive=$(echo "$_sync_dir" | cut -d/ -f3 | tr '[:lower:]' '[:upper:]')
+            echo -e "  ${GREEN}✓ Windows scripts staged in ${_first_setup}${NC}"
+            echo -e "  ${YELLOW}Run/re-run as Administrator if needed:${NC}"
+            echo -e "  ${GREEN}powershell -ExecutionPolicy Bypass -File ${_win_drive}:\\wsl-hosts-sync\\first-setup\\install-nrpt-autorun.ps1${NC}"
+        else
+            echo -e "  ${RED}✗ Windows scripts could NOT be staged to ${_first_setup}.${NC}"
+            echo -e "  ${YELLOW}Copy ${INSTALL_DIR}/windows/*.ps1 there manually.${NC}"
+        fi
+    }
+
     nexa_header "NOVA NEXA - UPDATE"
     echo -e "\n  Current version : ${YELLOW}${NEXA_VERSION:-unknown}${NC}"
     echo -e "  Update source   : ${GREEN}${REPO} @ ${BRANCH}${NC}"
+
+    # Self-heal first-setup from the currently installed copy, regardless
+    # of internet/version/update outcome below.
+    _stage_first_setup
 
     # 1. Check internet first
     echo -e "  Checking internet connection..."
@@ -71,18 +106,10 @@ run_update() {
     sudo chmod +x "$INSTALL_DIR/main.sh"
     sudo ln -sf "$INSTALL_DIR/main.sh" /usr/local/bin/nexa
 
-    # Refresh the Windows first-setup scripts with the new version, so the
-    # user can re-run install-nrpt-autorun.ps1 without downloading anything.
-    local _sync_dir="${NEXA_HOSTS_SYNC_DIR:-/mnt/c/wsl-hosts-sync}"
-    local _first_setup="${_sync_dir}/first-setup"
-    if [ -d "$INSTALL_DIR/windows" ] && mkdir -p "$_first_setup" 2>/dev/null; then
-        cp "$INSTALL_DIR/windows"/*.ps1 "$_first_setup/" 2>/dev/null
-        local _win_drive
-        _win_drive=$(echo "$_sync_dir" | cut -d/ -f3 | tr '[:lower:]' '[:upper:]')
-        echo -e "  ${GREEN}✓ Windows scripts refreshed in ${_first_setup}${NC}"
-        echo -e "  ${YELLOW}If the NRPT worker changed, re-run as Administrator:${NC}"
-        echo -e "  ${GREEN}powershell -ExecutionPolicy Bypass -File ${_win_drive}:\\wsl-hosts-sync\\first-setup\\install-nrpt-autorun.ps1${NC}"
-    fi
+    # Stage the NEW Windows first-setup scripts from the freshly replaced
+    # install, so the user can re-run install-nrpt-autorun.ps1 as
+    # Administrator without downloading anything.
+    _stage_first_setup
     rm -rf "$TEMP_DIR"
 
     echo -e "\n  ${GREEN}✓ Nova Nexa updated to $latest_version!${NC}"
