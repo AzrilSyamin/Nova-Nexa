@@ -54,13 +54,51 @@ run_dns() {
     local choice=""
     if ! choice=$(nexa_pick "Choose option: " \
             "Refresh NRPT now (queue to Windows watcher)" \
+            "Test wildcard resolution (probe.dev.test @ dnsmasq)" \
+            "View dnsmasq config" \
             "Cancel"); then
         echo "  Cancelled."
         return 0
     fi
 
     case $choice in
-        "Refresh NRPT now (queue to Windows watcher)") refresh_nrpt_via_bridge ;;
+        "Refresh NRPT now (queue to Windows watcher)")
+            refresh_nrpt_via_bridge ;;
+        "Test wildcard resolution (probe.dev.test @ dnsmasq)")
+            echo ""
+            local _wip
+            _wip=$(hostname -I 2>/dev/null | awk '{print $1}')
+            echo -e "  Querying ${CYAN}probe.dev.test${NC} @ ${_wip:-unknown} (dnsmasq in WSL)..."
+            if [ -z "$_wip" ]; then
+                echo -e "  ${YELLOW}⚠ Could not determine WSL IP.${NC}"
+            elif command -v dig >/dev/null 2>&1; then
+                local _res
+                _res=$(dig "@${_wip}" probe.dev.test +short +time=3 +tries=1 2>/dev/null | head -3)
+                echo -e "  Result: ${_res:-<no answer>}"
+                case "$_res" in
+                    *"$_wip"*)
+                        echo -e "  ${GREEN}✓ probe.dev.test resolves to the WSL IP — wildcard DNS OK (WSL side).${NC}" ;;
+                    *)
+                        echo -e "  ${YELLOW}⚠ probe.dev.test did not resolve to the WSL IP — check dnsmasq via 'View dnsmasq config'.${NC}" ;;
+                esac
+            elif command -v nslookup >/dev/null 2>&1; then
+                nslookup probe.dev.test "${_wip}" 2>/dev/null | grep -A2 "Name:" | head -4
+                echo -e "  ${YELLOW}If an Address line above shows ${_wip}, wildcard DNS works (WSL side).${NC}"
+            else
+                echo -e "  ${YELLOW}Install dnsutils to run this test: sudo apt install dnsutils${NC}"
+            fi
+            echo -e "  ${YELLOW}Note: this tests the WSL side only. From Windows, verify with Resolve-DnsName (not nslookup).${NC}"
+            ;;
+        "View dnsmasq config")
+            echo ""
+            if [ -f /etc/dnsmasq.d/nexa.conf ]; then
+                nexa_header "dnsmasq config (/etc/dnsmasq.d/nexa.conf)"
+                cat /etc/dnsmasq.d/nexa.conf
+            else
+                echo -e "  ${YELLOW}No /etc/dnsmasq.d/nexa.conf found — dnsmasq was not installed by Nova Nexa yet.${NC}"
+                echo -e "  ${YELLOW}Re-run the installer (full setup), or: sudo bash /opt/nexa/script/11_dnsmasq.sh${NC}"
+            fi
+            ;;
         *) echo "  Cancelled." ;;
     esac
 }

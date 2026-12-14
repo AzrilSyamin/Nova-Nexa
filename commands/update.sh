@@ -63,8 +63,8 @@ run_update() {
     echo -e "  Checking for updates..."
     local latest_version
     latest_version=$(curl -sSL "$TAGS_API" \
-        | grep '"name"' | head -1 \
-        | sed 's/.*"name": *"\([^"]*\)".*/\1/')
+        | grep -o '"name": *"[^"]*"' | head -1 \
+        | sed 's/"name": *"\([^"]*\)"/\1/')
 
     if [ -z "$latest_version" ]; then
         echo -e "  ${RED}✗ Could not fetch version info from GitHub.${NC}"

@@ -91,11 +91,47 @@ run_config() {
             echo -e "\n  ${CYAN}Update source controls which repo/branch 'nexa update' pulls from.${NC}"
             echo -e "  Current: ${YELLOW}${current_repo} @ ${current_branch}${NC}"
             echo ""
-            read -p "  GitHub repo (owner/name, or blank to keep): " new_repo
-            read -p "  Branch  (or tag,  or blank to keep): " new_branch
 
-            [ -z "$new_repo" ]   && new_repo="$current_repo"
-            [ -z "$new_branch" ] && new_branch="$current_branch"
+            local new_repo="$current_repo"
+            local new_branch="$current_branch"
+            local _picked=false
+
+            # fzf picker: fetch branches + tags from GitHub and pick one.
+            # Falls back to the text prompts below when fzf is unavailable,
+            # the fetch fails, or "Custom" is chosen.
+            if nexa_fzf_available; then
+                local _refs=()
+                local _r
+                while IFS= read -r _r; do
+                    [ -n "$_r" ] && _refs+=("$_r (branch)")
+                done < <(curl -sSL --max-time 10 "https://api.github.com/repos/${current_repo}/branches" 2>/dev/null \
+                    | grep -o '"name": *"[^"]*"' | sed 's/"name": *"\([^"]*\)"/\1/')
+                while IFS= read -r _r; do
+                    [ -n "$_r" ] && _refs+=("$_r (tag)")
+                done < <(curl -sSL --max-time 10 "https://api.github.com/repos/${current_repo}/tags" 2>/dev/null \
+                    | grep -o '"name": *"[^"]*"' | sed 's/"name": *"\([^"]*\)"/\1/')
+                if [ ${#_refs[@]} -gt 0 ]; then
+                    _refs+=("Custom — type repo and branch manually")
+                    local _sel=""
+                    if _sel=$(nexa_pick "Update source (${current_repo}): " "${_refs[@]}"); then
+                        case "$_sel" in
+                            *" (branch)") new_branch="${_sel% (branch)}"; _picked=true ;;
+                            *" (tag)")    new_branch="${_sel% (tag)}";    _picked=true ;;
+                        esac
+                    else
+                        echo "  Cancelled."
+                        return 0
+                    fi
+                fi
+            fi
+
+            if [ "$_picked" = false ]; then
+                read -p "  GitHub repo (owner/name, or blank to keep): " new_repo
+                read -p "  Branch  (or tag,  or blank to keep): " new_branch
+
+                [ -z "$new_repo" ]   && new_repo="$current_repo"
+                [ -z "$new_branch" ] && new_branch="$current_branch"
+            fi
 
             # Write or update both keys in the config file.
             if [ ! -f "$CONFIG_FILE" ]; then
