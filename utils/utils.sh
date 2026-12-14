@@ -260,17 +260,6 @@ nexa_header() {
     echo -e "${COLOR}══════════════════════════════════════════════════════════════${NC}"
 }
 
-# Usage: nexa_box "Title" or nexa_box "border"
-nexa_box() {
-    if [ "$1" = "border" ]; then
-        echo "════════════════════════════════════════"
-    else
-        echo "════════════════════════════════════════"
-        echo "  $1"
-        echo "════════════════════════════════════════"
-    fi
-}
-
 # ── Interactive single-choice picker ─────────────────────────────────────────
 # nexa_fzf_available: true when fzf is installed and it can draw its UI —
 # i.e. stdin is a terminal, or /dev/tty is openable (controlling terminal

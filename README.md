@@ -41,13 +41,15 @@ Once installed, the `nexa` command gives you an interactive REPL interface to ma
 
 > [!IMPORTANT]
 > **Windows Setup Required First!**
-> The `curl` command below only installs the CLI tool.
+> The install below only installs the CLI tool itself.
 > Local `.test` domains **will not work** until you complete the
 > [🌐 Windows Hosts Auto-Sync Setup](#-windows-hosts-auto-sync-setup) section.
 > Please complete the PowerShell steps on Windows **before** creating your first project.
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/azrilsyamin/nova-nexa/main/install.sh | bash
+curl -L -o nexa.zip https://github.com/azrilsyamin/nova-nexa/archive/refs/heads/main.zip
+unzip nexa.zip && cd nova-nexa-main
+bash install.sh
 ```
 
 During installation, you will be prompted:
@@ -56,17 +58,23 @@ During installation, you will be prompted:
 - Press **`n`** if your environment is already set up and you only want to install the `nexa` CLI tool.
 
 ### Installing from a different branch, tag, or fork
-By default the installer pulls from `azrilsyamin/nova-nexa` @ `main`. You can override this with environment variables — useful for testing a branch before it ships:
+Download the zip for the branch/tag/fork you want, unzip it, and run **its** `install.sh` with the matching environment variables — the installer you run is then always the one shipped with that exact code. The variables tell `nexa update` to keep following the same source afterwards:
 
 ```bash
 # From another branch
-curl -sSL https://raw.githubusercontent.com/azrilsyamin/nova-nexa/main/install.sh | NEXA_BRANCH=testing bash
+curl -L -o nexa.zip https://github.com/azrilsyamin/nova-nexa/archive/refs/heads/testing.zip
+unzip nexa.zip && cd nova-nexa-testing
+NEXA_BRANCH=testing bash install.sh
 
 # Pinned to a release tag
-curl -sSL https://raw.githubusercontent.com/azrilsyamin/nova-nexa/main/install.sh | NEXA_BRANCH=v1.1.0 bash
+curl -L -o nexa.zip https://github.com/azrilsyamin/nova-nexa/archive/refs/tags/v1.1.0.zip
+unzip nexa.zip && cd nova-nexa-*
+NEXA_BRANCH=v1.1.0 bash install.sh
 
-# From a fork (branch names with "/" are supported)
-curl -sSL https://raw.githubusercontent.com/azrilsyamin/nova-nexa/main/install.sh | NEXA_REPO=yourname/nova-nexa NEXA_BRANCH=feature/x bash
+# From a fork (branch names with "/" are supported — URL-encode them in the zip URL)
+curl -L -o nexa.zip https://github.com/yourname/nova-nexa/archive/refs/heads/feature%2Fx.zip
+unzip nexa.zip && cd nova-nexa-*
+NEXA_REPO=yourname/nova-nexa NEXA_BRANCH=feature/x bash install.sh
 ```
 
 The chosen source is saved to `~/.config/nexa/config.sh`, so `nexa update` keeps following that same branch/tag/fork — it will not silently fall back to `main`. You can retarget it anytime with `nexa config → Change update source`, or by editing the config file.
@@ -143,7 +151,7 @@ New-Item -ItemType Directory -Force -Path "C:\wsl-hosts-sync"
 
 > ⚠️ Windows Task Scheduler minimum interval is 1 minute. We use a `while ($true)` loop with `Start-Sleep -Seconds 3` — the task starts once on boot, then the script loops forever.
 >
-> 💡 **Nova Nexa v1.1+:** The watcher also handles `NRPT <ip>` lines in `pending.txt` to keep the wildcard DNS rules pointed at the current WSL IP after `wsl --shutdown` (without a Windows logoff). The `NRPT` block below is required for wildcard subdomain support (see [Wildcard DNS](#-wildcard-dns-dnsmasq--nrpt--subdomain-tanpa-had)).
+> 💡 **Nova Nexa v1.1+:** The watcher also handles `NRPT <ip>` lines in `pending.txt` to keep the wildcard DNS rules pointed at the current WSL IP after `wsl --shutdown` (without a Windows logoff). The `NRPT` block below is required for wildcard subdomain support (see [Wildcard DNS](#-wildcard-dns-dnsmasq--nrpt--unlimited-subdomains)).
 
 ```powershell
 $script = @'
@@ -310,7 +318,7 @@ nginx (server_name *.myapp.dev.test) → PHP-FPM / proxy
 The `nexa` installer runs `script/11_dnsmasq.sh` automatically during Full Environment Setup, which:
 1. Installs dnsmasq and writes `/etc/dnsmasq.d/nexa.conf` with wildcard `address=` entries.
 2. Disables the systemd-resolved stub listener (free port 53 on loopback).
-3. Starts dnsmasq with `except-interface=lo` + `bind-dynamic` (this is the only config that works — see PLAN.md Section 8 for the history of failed alternatives).
+3. Starts dnsmasq with `except-interface=lo` + `bind-dynamic` (the only config combination that works reliably).
 
 ### Windows side (one-time setup)
 
