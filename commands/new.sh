@@ -27,6 +27,8 @@ run_newsite() {
     #  Extra:
     #    --wildcard   Wildcard SSL cert + server_name (*.domain — every
     #                 subdomain resolves, nginx matches one level)
+    #    --no-ssl     Plain HTTP only (port 80, no mkcert certificate).
+    #                 Default serves BOTH http:// and https://.
     #
     #  Examples:
     #    new myapp --cat=dev --laravel=11
@@ -65,6 +67,7 @@ run_newsite() {
 
         echo -e "\n${YELLOW}Extra Options:${NC}"
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--wildcard" "Wildcard SSL cert + server_name (*.domain)"
+        printf "  ${CYAN}%-15s${NC} %-40s\n" "--no-ssl" "Plain HTTP only (port 80, no cert). Default: both"
 
         echo -e "\n${CYAN}Examples:${NC}"
         echo -e "  nexa > ${GREEN}new myapp --cat=dev --laravel=11 --php=8.3${NC}"
@@ -102,6 +105,7 @@ run_newsite() {
     local JS_FRAMEWORK=""
     local DEV_PORT=""
     local WILDCARD=false
+    local USE_SSL=true
 
     for arg in "$@"; do
         case $arg in
@@ -116,6 +120,7 @@ run_newsite() {
             --express)       JS_FRAMEWORK="express" ;;
             --port=*)        DEV_PORT="${arg#*=}" ;;
             --wildcard)      WILDCARD=true ;;
+            --no-ssl)        USE_SSL=false ;;
         esac
     done
 
@@ -173,6 +178,31 @@ run_newsite() {
         fi
     fi
 
+    # ── Resolve dev port (JS picker when TTY, no --port given) ───
+    # The picker only chooses the nginx upstream port; the project
+    # itself must still be run on the same port (see final summary).
+    # Esc/invalid input keeps the framework default set below.
+    if [ -n "$JS_FRAMEWORK" ] && [ -z "$DEV_PORT" ] && [ -t 0 ]; then
+        local _defport=3000
+        case $JS_FRAMEWORK in react|vue) _defport=5173 ;; esac
+        local _altport=5173
+        [ "$_defport" = 5173 ] && _altport=3000
+        local _popt=""
+        if _popt=$(nexa_pick "Dev server port: " \
+                "${_defport} — default" \
+                "${_altport} — common alternative" \
+                "Custom — type a port"); then
+            case $_popt in
+                "Custom"*)
+                    local _cport=""
+                    read -p "Port: " _cport
+                    [[ "$_cport" =~ ^[0-9]+$ ]] && DEV_PORT="$_cport"
+                    ;;
+                *) DEV_PORT="${_popt%% *}" ;;
+            esac
+        fi
+    fi
+
     # ── Resolve paths & domain ────────────────────────────────────
     local PROJECT_DIR="$PROJECTS_BASE/$CATEGORY/$PROJECT_NAME"
     local DOMAIN="${PROJECT_NAME}.${CATEGORY}.test"
@@ -214,6 +244,7 @@ run_newsite() {
         fi
     fi
     [ "$WILDCARD" = true ] && echo "  Wildcard : *.${DOMAIN} (cert + server_name)"
+    [ "$USE_SSL" = false ] && echo "  SSL      : off (plain HTTP port 80)"
     echo "════════════════════════════════════════"
     echo ""
 
@@ -317,10 +348,14 @@ EXPRESSEOF
     #  GENERATE SSL CERTIFICATE
     # ══════════════════════════════════════════
     cd "$CERTS_DIR"
-    if [ "$WILDCARD" = true ]; then
-        generate_wildcard_cert "$DOMAIN" "$CERTS_DIR"
+    if [ "$USE_SSL" = true ]; then
+        if [ "$WILDCARD" = true ]; then
+            generate_wildcard_cert "$DOMAIN" "$CERTS_DIR"
+        else
+            mkcert "$DOMAIN"
+        fi
     else
-        mkcert "$DOMAIN"
+        echo "  (No SSL — plain HTTP on port 80, no certificate)"
     fi
 
 # ══════════════════════════════════════════
@@ -328,10 +363,10 @@ EXPRESSEOF
 # ══════════════════════════════════════════
 
     if [ -n "$JS_FRAMEWORK" ]; then
-        generate_nginx_js_conf "$DOMAIN" "$DEV_PORT" "$CERTS_DIR" "$WILDCARD"
+        generate_nginx_js_conf "$DOMAIN" "$DEV_PORT" "$CERTS_DIR" "$WILDCARD" "$USE_SSL"
         reload_web_services "" || return 1
     else
-        generate_nginx_php_conf "$DOMAIN" "$WEB_ROOT" "$CERTS_DIR" "$PHP_VERSION" "$WILDCARD"
+        generate_nginx_php_conf "$DOMAIN" "$WEB_ROOT" "$CERTS_DIR" "$PHP_VERSION" "$WILDCARD" "$USE_SSL"
         reload_web_services "$PHP_VERSION" || return 1
     fi
 
@@ -348,30 +383,42 @@ EXPRESSEOF
     echo "  ✓ Project created successfully!"
     echo "════════════════════════════════════════"
     echo ""
-    echo "  URL      : https://${DOMAIN}"
+    if [ "$USE_SSL" = true ]; then
+        echo "  URL      : https://${DOMAIN}  (http://${DOMAIN} also works)"
+    else
+        echo "  URL      : http://${DOMAIN}  (plain HTTP, no SSL)"
+    fi
     echo "  Category : $CATEGORY"
     echo "  Path     : ${PROJECT_DIR}"
     echo ""
 
     if [ -n "$JS_FRAMEWORK" ]; then
-        echo "  ⚡ Start your dev server first:"
+        echo "  ⚡ Start your dev server FIRST, on port ${DEV_PORT}:"
         echo ""
         case $JS_FRAMEWORK in
             react|vue)
                 echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
-                echo "     npm run dev -- --host"
+                echo "     npm run dev -- --host --port ${DEV_PORT}"
                 ;;
             next|nuxt)
                 echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
-                echo "     npm run dev"
+                echo "     npm run dev -- --port ${DEV_PORT}"
                 ;;
             express)
                 echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
-                echo "     node index.js"
+                echo "     PORT=${DEV_PORT} node index.js"
                 ;;
         esac
         echo ""
-        echo "  Nginx forwards https://${DOMAIN} → localhost:${DEV_PORT}"
+        echo -e "  ${YELLOW}⚠ PORT MUST MATCH: your dev server must listen on port ${DEV_PORT}.${NC}"
+        echo -e "  ${YELLOW}  Nginx proxies to [IP_ADDRESS]:${DEV_PORT} — a different port = 502 Bad Gateway.${NC}"
+        echo -e "  ${YELLOW}  Set the same port in your app (CLI flag, vite.config, .env, PORT env...).${NC}"
+        echo ""
+        if [ "$USE_SSL" = true ]; then
+            echo "  Nginx forwards https://${DOMAIN} and http://${DOMAIN} → [IP_ADDRESS]:${DEV_PORT}"
+        else
+            echo "  Nginx forwards http://${DOMAIN} → [IP_ADDRESS]:${DEV_PORT}"
+        fi
         echo ""
     fi
 

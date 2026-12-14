@@ -16,6 +16,8 @@ run_attachsite() {
     #    --js                          JS project (reverse proxy mode)
     #    --port=XXXX                   Dev server port (default: 3000, Vite: 5173)
     #    --wildcard                    Wildcard SSL cert + server_name (*.domain)
+    #    --no-ssl                      Plain HTTP only (port 80, no cert).
+    #                                  Default serves BOTH http:// and https://.
     #
     #  Examples:
     #    attach myapp --cat=dev
@@ -44,6 +46,7 @@ if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--js" "JS project (uses reverse proxy instead of PHP-FPM)"
         printf "  ${WHITE}%-15s${NC} %-40s\n" "--port=XXXX" "Dev server port (default: 3000, Vite: 5173)"
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--wildcard" "Wildcard SSL cert + server_name (*.domain)"
+        printf "  ${CYAN}%-15s${NC} %-40s\n" "--no-ssl" "Plain HTTP only (port 80, no cert). Default: both"
 
         echo -e "\n${CYAN}Examples:${NC}"
         echo -e "  nexa > ${YELLOW}attach myapp --cat=dev${NC}"
@@ -105,6 +108,7 @@ fi
     local IS_JS=false
     local DEV_PORT="3000"
     local WILDCARD=false
+    local USE_SSL=true
     # Which settings were explicitly given as flags (their TUI picker,
     # if any, is then skipped — flags always win over the picker).
     local PHP_SET=false JS_SET=false PORT_SET=false WILDCARD_SET=false
@@ -116,6 +120,7 @@ fi
             --js)         IS_JS=true; JS_SET=true ;;
             --port=*)     DEV_PORT="${arg#*=}"; PORT_SET=true ;;
             --wildcard)   WILDCARD=true; WILDCARD_SET=true ;;
+            --no-ssl)     USE_SSL=false ;;
         esac
     done
 
@@ -177,7 +182,7 @@ fi
             fi
         fi
 
-        if [ "$WILDCARD_SET" = false ]; then
+        if [ "$WILDCARD_SET" = false ] && [ "$USE_SSL" = true ]; then
             if _opt=$(nexa_pick "Wildcard SSL (*.domain)? " "No" "Yes — wildcard cert + server_name"); then
                 case $_opt in "Yes"*) WILDCARD=true ;; esac
             fi
@@ -239,6 +244,7 @@ fi
         echo "  Web root  : $WEB_ROOT"
     fi
     [ "$WILDCARD" = true ] && echo "  Wildcard : *.${DOMAIN} (cert + server_name)"
+    [ "$USE_SSL" = false ] && echo "  SSL      : off (plain HTTP port 80)"
     echo "════════════════════════════════════════"
     echo ""
 
@@ -255,20 +261,24 @@ fi
     #  GENERATE SSL CERTIFICATE
     # ══════════════════════════════════════════
     cd "$CERTS_DIR"
-    if [ "$WILDCARD" = true ]; then
-        generate_wildcard_cert "$DOMAIN" "$CERTS_DIR"
+    if [ "$USE_SSL" = true ]; then
+        if [ "$WILDCARD" = true ]; then
+            generate_wildcard_cert "$DOMAIN" "$CERTS_DIR"
+        else
+            mkcert "$DOMAIN"
+        fi
     else
-        mkcert "$DOMAIN"
+        echo "  (No SSL — plain HTTP on port 80, no certificate)"
     fi
 
     # ══════════════════════════════════════════
     #  CREATE NGINX CONFIG & RELOAD SERVICES
     # ══════════════════════════════════════════
     if [ "$IS_JS" = true ]; then
-        generate_nginx_js_conf "$DOMAIN" "$DEV_PORT" "$CERTS_DIR" "$WILDCARD"
+        generate_nginx_js_conf "$DOMAIN" "$DEV_PORT" "$CERTS_DIR" "$WILDCARD" "$USE_SSL"
         reload_web_services "" || return 1
     else
-        generate_nginx_php_conf "$DOMAIN" "$WEB_ROOT" "$CERTS_DIR" "$PHP_VERSION" "$WILDCARD"
+        generate_nginx_php_conf "$DOMAIN" "$WEB_ROOT" "$CERTS_DIR" "$PHP_VERSION" "$WILDCARD" "$USE_SSL"
         reload_web_services "$PHP_VERSION" || return 1
     fi
 
@@ -285,19 +295,31 @@ fi
     echo "  ✓ Site attached successfully!"
     echo "════════════════════════════════════════"
     echo ""
-    echo "  URL      : https://${DOMAIN}"
+    if [ "$USE_SSL" = true ]; then
+        echo "  URL      : https://${DOMAIN}  (http://${DOMAIN} also works)"
+    else
+        echo "  URL      : http://${DOMAIN}  (plain HTTP, no SSL)"
+    fi
     echo "  Category : $CATEGORY"
     echo "  Path     : ${PROJECT_DIR}"
     echo ""
 
     if [ "$IS_JS" = true ]; then
-        echo "  ⚡ Start your dev server first:"
+        echo "  ⚡ Start your dev server FIRST, on port ${DEV_PORT}:"
         echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
-        echo "     npm run dev -- --host   # Vite (React/Vue)"
-        echo "     npm run dev             # Next / Nuxt"
-        echo "     node index.js           # Express"
+        echo "     npm run dev -- --host --port ${DEV_PORT}   # Vite (React/Vue)"
+        echo "     npm run dev -- --port ${DEV_PORT}          # Next / Nuxt"
+        echo "     PORT=${DEV_PORT} node index.js            # Express (if it reads PORT)"
         echo ""
-        echo "  Nginx forwards https://${DOMAIN} → localhost:${DEV_PORT}"
+        echo -e "  ${YELLOW}⚠ PORT MUST MATCH: your dev server must listen on port ${DEV_PORT}.${NC}"
+        echo -e "  ${YELLOW}  Nginx proxies to [IP_ADDRESS]:${DEV_PORT} — a different port = 502 Bad Gateway.${NC}"
+        echo -e "  ${YELLOW}  Set the same port in your app (CLI flag, vite.config, .env, PORT env...).${NC}"
+        echo ""
+        if [ "$USE_SSL" = true ]; then
+            echo "  Nginx forwards https://${DOMAIN} and http://${DOMAIN} → [IP_ADDRESS]:${DEV_PORT}"
+        else
+            echo "  Nginx forwards http://${DOMAIN} → [IP_ADDRESS]:${DEV_PORT}"
+        fi
         echo ""
     fi
 

@@ -15,12 +15,16 @@ NC='\033[0m'
 # ==============================================================================
 
 # ── 1. Nginx Configuration for JS/Node/Proxy ─────────────────────────────────
-# Usage: generate_nginx_js_conf <DOMAIN> <DEV_PORT> <CERTS_DIR> [WILDCARD]
+# Usage: generate_nginx_js_conf <DOMAIN> <DEV_PORT> <CERTS_DIR> [WILDCARD] [USE_SSL]
+# USE_SSL=true (default): serve BOTH http:// (port 80, direct) and
+# https:// (port 443) — the user picks per visit. USE_SSL=false:
+# http:// only, no certificate referenced (plain HTTP local dev).
 generate_nginx_js_conf() {
     local DOMAIN=$1
     local DEV_PORT=$2
     local CERTS_DIR=$3
     local WILDCARD=${4:-false}
+    local USE_SSL=${5:-true}
 
     if [ "$WILDCARD" = true ]; then
         local SERVER_NAMES="${DOMAIN} *.${DOMAIN}"
@@ -32,14 +36,34 @@ generate_nginx_js_conf() {
         local CERT_KEY="${CERTS_DIR}/${DOMAIN}-key.pem"
     fi
 
+    # HTTP block — always written; serves the app directly (no redirect).
     sudo bash -c "cat > /etc/nginx/sites-available/${DOMAIN}.conf" << EOF
 server {
     listen 80;
     listen [::]:80;
     server_name ${SERVER_NAMES};
-    return 301 https://\$server_name\$request_uri;
-}
 
+    location / {
+        proxy_pass http://[IP_ADDRESS]:${DEV_PORT};
+        proxy_http_version 1.1;
+
+        # WebSocket support (HMR for Vite / Next.js)
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection "upgrade";
+
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+
+        proxy_read_timeout 86400;
+    }
+}
+EOF
+
+    # HTTPS block — appended only when SSL is enabled.
+    if [ "$USE_SSL" = true ]; then
+        sudo bash -c "cat >> /etc/nginx/sites-available/${DOMAIN}.conf" << EOF
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
@@ -66,18 +90,22 @@ server {
     }
 }
 EOF
+    fi
 
     sudo ln -sf /etc/nginx/sites-available/${DOMAIN}.conf /etc/nginx/sites-enabled/
 }
 
 # ── 2. Nginx Configuration for PHP ───────────────────────────────────────────
-# Usage: generate_nginx_php_conf <DOMAIN> <WEB_ROOT> <CERTS_DIR> <PHP_VERSION> [WILDCARD]
+# Usage: generate_nginx_php_conf <DOMAIN> <WEB_ROOT> <CERTS_DIR> <PHP_VERSION> [WILDCARD] [USE_SSL]
+# USE_SSL=true (default): serve BOTH http:// (port 80, direct) and
+# https:// (port 443). USE_SSL=false: http:// only, no certificate.
 generate_nginx_php_conf() {
     local DOMAIN=$1
     local WEB_ROOT=$2
     local CERTS_DIR=$3
     local PHP_VERSION=$4
     local WILDCARD=${5:-false}
+    local USE_SSL=${6:-true}
 
     if [ "$WILDCARD" = true ]; then
         local SERVER_NAMES="${DOMAIN} *.${DOMAIN}"
@@ -89,14 +117,40 @@ generate_nginx_php_conf() {
         local CERT_KEY="${CERTS_DIR}/${DOMAIN}-key.pem"
     fi
 
+    # HTTP block — always written; serves the app directly (no redirect).
     sudo bash -c "cat > /etc/nginx/sites-available/${DOMAIN}.conf" << EOF
 server {
     listen 80;
     listen [::]:80;
     server_name ${SERVER_NAMES};
-    return 301 https://\$server_name\$request_uri;
-}
+    root        ${WEB_ROOT};
 
+    index index.php index.html index.htm;
+
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+
+    client_max_body_size 100M;
+
+    location / {
+        try_files \$uri \$uri/ /index.php?\$query_string;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/var/run/php/php${PHP_VERSION}-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME \$realpath_root\$fastcgi_script_name;
+        include fastcgi_params;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}
+EOF
+
+    # HTTPS block — appended only when SSL is enabled.
+    if [ "$USE_SSL" = true ]; then
+        sudo bash -c "cat >> /etc/nginx/sites-available/${DOMAIN}.conf" << EOF
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
@@ -129,6 +183,7 @@ server {
     }
 }
 EOF
+    fi
 
     sudo ln -sf /etc/nginx/sites-available/${DOMAIN}.conf /etc/nginx/sites-enabled/
 }
