@@ -319,13 +319,13 @@ fi
         echo "     PORT=${DEV_PORT} node index.js            # Express (if it reads PORT)"
         echo ""
         echo -e "  ${YELLOW}⚠ PORT MUST MATCH: your dev server must listen on port ${DEV_PORT}.${NC}"
-        echo -e "  ${YELLOW}  Nginx proxies to [IP_ADDRESS]:${DEV_PORT} — a different port = 502 Bad Gateway.${NC}"
+        echo -e "  ${YELLOW}  Nginx proxies to 127.0.0.1:${DEV_PORT} — a different port = 502 Bad Gateway.${NC}"
         echo -e "  ${YELLOW}  Set the same port in your app (CLI flag, vite.config, .env, PORT env...).${NC}"
         echo ""
         if [ "$USE_SSL" = true ]; then
-            echo "  Nginx forwards https://${DOMAIN} and http://${DOMAIN} → [IP_ADDRESS]:${DEV_PORT}"
+            echo "  Nginx forwards https://${DOMAIN} and http://${DOMAIN} → 127.0.0.1:${DEV_PORT}"
         else
-            echo "  Nginx forwards http://${DOMAIN} → [IP_ADDRESS]:${DEV_PORT}"
+            echo "  Nginx forwards http://${DOMAIN} → 127.0.0.1:${DEV_PORT}"
         fi
         echo ""
     fi

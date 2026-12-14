@@ -44,7 +44,7 @@ server {
     server_name ${SERVER_NAMES};
 
     location / {
-        proxy_pass http://[IP_ADDRESS]:${DEV_PORT};
+        proxy_pass http://127.0.0.1:${DEV_PORT};
         proxy_http_version 1.1;
 
         # WebSocket support (HMR for Vite / Next.js)
