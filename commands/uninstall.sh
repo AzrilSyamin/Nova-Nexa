@@ -10,7 +10,7 @@ run_uninstall() {
     echo -e "    - $INSTALL_DIR          (tool files)"
     echo -e "    - $BIN_LINK (CLI symlink)"
     echo -e "    - $CONFIG_DIR     (your settings)"
-    echo -e "\n  ${YELLOW}Note: Your projects in ~/projects/ will NOT be affected.${NC}"
+    echo -e "\n  ${YELLOW}Note: Your projects in /var/www/projects/ (linked as ~/projects/) will NOT be affected.${NC}"
 
     echo -e ""
     read -p "  Are you sure? Type 'yes' to confirm: " confirm

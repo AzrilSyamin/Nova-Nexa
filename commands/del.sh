@@ -33,6 +33,11 @@ run_delsite() {
         return 0
     fi
 
+    # ── Ensure projects tree (/var/www/projects + ~/projects link) ────
+    if ! ensure_projects_tree; then
+        return 1
+    fi
+
     # ── List all active sites ─────────────────────────────────────
     show_sites() {
         echo ""
@@ -54,7 +59,7 @@ run_delsite() {
             else
                 # JS project — derive from domain
                 parts=(${domain//./ })
-                folder="$HOME/projects/${parts[1]}/${parts[0]}"
+                folder="${NEXA_PROJECTS_REAL:-/var/www/projects}/${parts[1]}/${parts[0]}"
             fi
 
             if [ -d "$folder" ]; then
@@ -93,7 +98,7 @@ run_delsite() {
             else
                 # JS project — derive from domain: name.cat.test
                 parts=(${DOMAIN//./ })
-                PROJECT_DIR="$HOME/projects/${parts[1]}/${parts[0]}"
+                PROJECT_DIR="${NEXA_PROJECTS_REAL:-/var/www/projects}/${parts[1]}/${parts[0]}"
             fi
         fi
 
@@ -234,7 +239,7 @@ run_delsite() {
         local PROJ_FOLDER=$(echo "$root_line" | sed 's|/public$||')
     else
         local parts=(${DOMAIN//./ })
-        local PROJ_FOLDER="$HOME/projects/${parts[1]}/${parts[0]}"
+        local PROJ_FOLDER="${NEXA_PROJECTS_REAL:-/var/www/projects}/${parts[1]}/${parts[0]}"
     fi
 
     echo ""

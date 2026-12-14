@@ -76,6 +76,11 @@ run_update() {
     # 3. Compare versions
     if [ "${NEXA_VERSION:-unknown}" = "$latest_version" ]; then
         echo -e "\n  ${GREEN}✓ You are already on the latest version!${NC}"
+        # Self-heal the projects tree when running the new code (e.g. the
+        # REPL was restarted after an update migrated nothing yet).
+        if declare -F ensure_projects_tree >/dev/null; then
+            ensure_projects_tree || true
+        fi
         return 0
     fi
 
@@ -110,6 +115,13 @@ run_update() {
     # install, so the user can re-run install-nrpt-autorun.ps1 as
     # Administrator without downloading anything.
     _stage_first_setup
+
+    # Migrate the projects tree with the freshly installed utils (the
+    # currently loaded copy may predate ensure_projects_tree).
+    if grep -q "ensure_projects_tree" "$INSTALL_DIR/utils/utils.sh" 2>/dev/null; then
+        source "$INSTALL_DIR/utils/utils.sh"
+        ensure_projects_tree || true
+    fi
     rm -rf "$TEMP_DIR"
 
     echo -e "\n  ${GREEN}✓ Nova Nexa updated to $latest_version!${NC}"

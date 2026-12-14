@@ -28,7 +28,7 @@ run_attachsite() {
     # ══════════════════════════════════════════════════════════════
 
     local VALID_CATEGORIES="dev staging study"
-    local PROJECTS_BASE="$HOME/projects"
+    local PROJECTS_BASE="${NEXA_PROJECTS_REAL:-/var/www/projects}"
     local CERTS_DIR="$HOME/.local/share/mkcert"
 
 # ── Show help ─────────────────────────────────────────────────
@@ -57,6 +57,13 @@ if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
         echo -e "${BLUE}══════════════════════════════════════════════════════════════${NC}\n"
     return 0
 fi
+
+    # ── Ensure projects tree (/var/www/projects + ~/projects link) ────
+    # Runs before the folder picker below so legacy ~/projects projects
+    # are migrated into the real tree and appear in the picks.
+    if ! ensure_projects_tree; then
+        return 1
+    fi
 
     # ── Interactive project resolution (TTY only) ─────────────────
     # No name given: pick an existing folder under ~/projects/<cat>/<n>

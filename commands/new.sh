@@ -38,7 +38,7 @@ run_newsite() {
     # ══════════════════════════════════════════════════════════════
 
     local VALID_CATEGORIES="dev staging study"
-    local PROJECTS_BASE="$HOME/projects"
+    local PROJECTS_BASE="${NEXA_PROJECTS_REAL:-/var/www/projects}"
     local CERTS_DIR="$HOME/.local/share/mkcert"
 
     # ── Show help ─────────────────────────────────────────────────
@@ -201,6 +201,11 @@ run_newsite() {
                 *) DEV_PORT="${_popt%% *}" ;;
             esac
         fi
+    fi
+
+    # ── Ensure projects tree (/var/www/projects + ~/projects link) ────
+    if ! ensure_projects_tree; then
+        return 1
     fi
 
     # ── Resolve paths & domain ────────────────────────────────────

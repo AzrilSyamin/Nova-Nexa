@@ -391,14 +391,16 @@ Opening DNS/NRPT from settings shows dnsmasq status, current vs last-synced WSL 
 
 ## 📁 Project Structure & Categories
 
-Projects are organised by category under `~/projects/`:
+Projects are organised by category under `~/projects/` — a symlink to the real tree at `/var/www/projects/`, so Nginx/PHP-FPM (`www-data`) can always reach the files even when your home directory is `750`:
 
 ```
-~/projects/
+/var/www/projects/          (real directory; ~/projects links here)
 ├── dev/        → active development projects
 ├── staging/    → staging / pre-production
 └── study/      → learning & experiments
 ```
+
+> **Upgrading from an older install?** If `~/projects` is an existing real directory, updating (or the next `new`/`attach`/`del`) moves it to `/var/www/projects` and replaces it with the symlink. Existing sites still point at the old web-root path in their Nginx config — for each site, run `del <domain> --keep` then `attach <name> --cat=<cat>` to regenerate it with the new `/var/www/...` root. Your files are kept (`--keep`); nothing is deleted.
 
 The category is embedded in the `.test` domain, so projects across categories never clash:
 

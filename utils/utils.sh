@@ -188,7 +188,110 @@ EOF
     sudo ln -sf /etc/nginx/sites-available/${DOMAIN}.conf /etc/nginx/sites-enabled/
 }
 
-# ── 3. Test and Reload Web Services ─────────────────────────────────────────
+# ── 3. Projects Tree (/var/www/projects + ~/projects symlink) ─────────────────
+# Real project files live under /var/www/projects so www-data (nginx workers
+# and PHP-FPM) can traverse every ancestor. A home dir is typically 750,
+# which blocks www-data from reaching ~/projects/* ("file not found" in the
+# browser). ~/projects is kept as a symlink to the real tree for editing;
+# nginx web roots always use the canonical /var/www path (resolving the
+# symlink through $HOME would hit the same home-dir block).
+NEXA_PROJECTS_REAL="/var/www/projects"
+NEXA_PROJECTS_LINK="${HOME:-}/projects"
+
+ensure_projects_tree() {
+    local real="$NEXA_PROJECTS_REAL"
+    local link="$NEXA_PROJECTS_LINK"
+    local owner="$(whoami)" grp
+    if getent group www-data >/dev/null 2>&1; then
+        grp="www-data"
+    else
+        grp="$(id -gn "$owner")"
+    fi
+
+    [ -n "$HOME" ] || return 1
+
+    # ── Migrate a legacy real ~/projects directory ────────────────────
+    if [ -d "$link" ] && [ ! -L "$link" ]; then
+        local had_content=false
+        [ -n "$(find "$link" -mindepth 1 -print -quit 2>/dev/null)" ] && had_content=true
+
+        if [ ! -d "$real" ]; then
+            sudo mkdir -p "$(dirname "$real")"
+            sudo mv "$link" "$real"
+        else
+            # Both trees exist: merge missing entries, never overwrite.
+            local entry sub name conflict=false
+            for entry in "$link"/*; do
+                [ -e "$entry" ] || [ -L "$entry" ] || continue
+                name="$(basename "$entry")"
+                if [ -d "$entry" ] && [ -d "$real/$name" ]; then
+                    for sub in "$entry"/*; do
+                        [ -e "$sub" ] || [ -L "$sub" ] || continue
+                        if [ -e "$real/$name/$(basename "$sub")" ] || [ -L "$real/$name/$(basename "$sub")" ]; then
+                            conflict=true
+                            echo -e "  ${YELLOW}⚠ Name clash, leaving in place: $sub${NC}"
+                        else
+                            sudo mv "$sub" "$real/$name/"
+                        fi
+                    done
+                elif [ -e "$real/$name" ] || [ -L "$real/$name" ]; then
+                    conflict=true
+                    echo -e "  ${YELLOW}⚠ Name clash, leaving in place: $entry${NC}"
+                else
+                    sudo mv "$entry" "$real/"
+                fi
+            done
+            # Drop directories left empty by the moves (bottom-up), then
+            # the clash check (clashing entries are never empty, so they
+            # survive this), then remove the legacy dir itself.
+            find "$link" -depth -type d -empty -delete 2>/dev/null \
+                || sudo find "$link" -depth -type d -empty -delete
+            if [ "$conflict" = true ]; then
+                echo -e "  ${RED}✗ ~/projects migration incomplete — resolve the clashes above manually, then re-run.${NC}"
+                return 1
+            fi
+            rmdir "$link" 2>/dev/null || sudo rmdir "$link"
+        fi
+
+        if [ -d "$link" ] && [ ! -L "$link" ]; then
+            echo -e "  ${RED}✗ Could not migrate ~/projects to $real — please move it manually, then re-run.${NC}"
+            return 1
+        fi
+
+        sudo chown -R "$owner:$grp" "$real"
+        if [ "$had_content" = true ]; then
+            echo -e "  ${GREEN}✓ Projects moved to $real (~/projects is now a link to it).${NC}"
+            echo -e "  ${YELLOW}Existing sites keep their old nginx web root — for each one run:${NC}"
+            echo -e "    ${GREEN}del <domain> --keep${NC}  then  ${GREEN}attach <name> --cat=<cat>${NC}"
+        fi
+    fi
+
+    # ── Ensure the real tree exists with setgid ownership ─────────────
+    [ -d "$real" ] || sudo mkdir -p "$real"
+    sudo chown "$owner:$grp" "$real"
+    sudo chmod 2775 "$real"
+
+    local cat
+    for cat in dev staging study; do
+        [ -d "$real/$cat" ] || mkdir -p "$real/$cat" 2>/dev/null || sudo mkdir -p "$real/$cat"
+        sudo chown "$owner:$grp" "$real/$cat"
+        sudo chmod 2775 "$real/$cat"
+    done
+
+    # ── Ensure ~/projects is a symlink to the real tree ───────────────
+    if [ -L "$link" ]; then
+        if [ "$(readlink "$link")" != "$real" ]; then
+            echo -e "  ${YELLOW}~/projects points elsewhere — repointing it to $real${NC}"
+            ln -sfn "$real" "$link"
+        fi
+    elif [ ! -e "$link" ]; then
+        ln -s "$real" "$link"
+        echo -e "  ${GREEN}✓ ~/projects → $real${NC}"
+    fi
+    return 0
+}
+
+# ── 4. Test and Reload Web Services ─────────────────────────────────────────
 # Usage: reload_web_services [PHP_VERSION]
 reload_web_services() {
     local PHP_VERSION=$1
@@ -208,7 +311,7 @@ reload_web_services() {
     return 0
 }
 
-# ── 4. Windows Hosts File Synchronization ───────────────────────────────────
+# ── 5. Windows Hosts File Synchronization ───────────────────────────────────
 # Usage: update_windows_hosts "ADD" <DOMAIN> [IP]  or  "REMOVE" <DOMAIN>
 update_windows_hosts() {
     local ACTION=$1
@@ -243,7 +346,7 @@ update_windows_hosts() {
     fi
 }
 
-# ── 5. Internet Connectivity Check ───────────────────────────────────────────
+# ── 6. Internet Connectivity Check ───────────────────────────────────────────
 # Usage: check_internet || return 1
 check_internet() {
     if ! curl -sSf --max-time 5 "https://github.com" -o /dev/null 2>/dev/null; then
@@ -253,7 +356,7 @@ check_internet() {
     return 0
 }
 
-# ── 6. NRPT refresh via hosts-sync bridge ────────────────────────────────
+# ── 7. NRPT refresh via hosts-sync bridge ────────────────────────────────
 # Writes "NRPT <current-wsl-ip>" to the pending queue so the Windows watcher
 # (running as SYSTEM) re-registers the NRPT rules. No UAC prompt needed.
 refresh_nrpt_via_bridge() {
@@ -272,7 +375,7 @@ refresh_nrpt_via_bridge() {
     echo "  🌐 NRPT refresh queued (WSL IP: $ip) — applied in ~3s by Windows watcher."
 }
 
-# ── 7. Ensure dnsmasq wildcard config exists & is active ──────────────────
+# ── 8. Ensure dnsmasq wildcard config exists & is active ──────────────────
 ensure_dnsmasq_config() {
     if ! command -v dnsmasq &> /dev/null; then
         echo "  ⚠ dnsmasq not installed. Run installer: script/11_dnsmasq.sh"
@@ -291,7 +394,7 @@ ensure_dnsmasq_config() {
     fi
 }
 
-# ── 8. Wildcard SSL cert (mkcert, predictable filenames) ─────────────────
+# ── 9. Wildcard SSL cert (mkcert, predictable filenames) ─────────────────
 # Usage: generate_wildcard_cert <DOMAIN> <CERTS_DIR>
 generate_wildcard_cert() {
     local DOMAIN=$1
@@ -304,7 +407,7 @@ generate_wildcard_cert() {
            "$DOMAIN" "*.${DOMAIN}"
 }
 
-# ── 9. UI Helpers ────────────────────────────────────────────────────────────
+# ── 10. UI Helpers ────────────────────────────────────────────────────────────
 # Usage: nexa_header "TEXT" [COLOR]
 nexa_header() {
     local TEXT=$1
