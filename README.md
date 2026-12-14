@@ -91,7 +91,7 @@ nexa > help
 
 Nova Nexa uses [fzf](https://github.com/junegunn/fzf) fuzzy pickers wherever you would otherwise have to type a choice:
 
-- **`nexa > menu`** — command palette: fuzzy-pick any command instead of typing it.
+- **`nexa > menu`** — command palette: fuzzy-pick a command instead of typing it.
 - **`del` with no arguments** — pick the site to delete from a fuzzy list.
 - **`attach` with no arguments** — full TUI flow: pick an existing project folder (category follows automatically) or type a name, then optionally set mode (PHP/JS), PHP version, dev-server port, and wildcard SSL. Any setting already passed as a flag (`--php`, `--js`, `--port`, `--wildcard`, `--cat`) skips its picker; `Esc` keeps the default.
 - **`new <name>` / `attach <name>` without `--cat`** — pick the category (and, for `new`, the project type: PHP, Laravel, React, Vue, Next.js, Nuxt, Express) interactively.
@@ -124,7 +124,7 @@ Instead of manually editing `C:\Windows\System32\drivers\etc\hosts` every time y
 ```
 WSL (Ubuntu)                         Windows
 ────────────────────                 ──────────────────────────────
-newsite / delsite                    Task Scheduler (runs as SYSTEM)
+new / del                          Task Scheduler (runs as SYSTEM)
        │                                        │
        ▼                                        ▼
 Writes to shared file      ──────►   Watcher reads every 3s
@@ -336,9 +336,10 @@ How it works:
 C:\wsl-hosts-sync\first-setup\            C:\ProgramData\nexa-dns\
 ├── install-nrpt-autorun.ps1      ──┐
 ├── update-wsl-dns-nrpt.ps1       ──┼──► update-wsl-dns-nrpt.ps1
-└── rootCA.pem                    ──┘    (copied by install-nrpt-autorun.ps1,
-                                          which looks for the worker script
-                                          in its own folder, then first-setup\)
+└── rootCA.pem                       │    (copied by install-nrpt-autorun.ps1,
+                                     ┘     which looks for the worker script
+    (trust once via certutil —             in its own folder, then first-setup\;
+     see Step 6)                           rootCA.pem stays in first-setup\)
                                               ▲
                               Scheduled Task 'Nexa WSL DNS NRPT Sync'
                               (runs the ProgramData copy at every logon)
@@ -381,7 +382,7 @@ If `.test` domains stop resolving (e.g. after `wsl --shutdown` without logging o
 nexa > dns
 ```
 
-This shows dnsmasq status, current vs last-synced WSL IP, and lets you queue a manual NRPT refresh that the Windows watcher applies in ~3 seconds.
+This shows dnsmasq status, current vs last-synced WSL IP, and lets you queue a manual NRPT refresh that the Windows watcher applies in ~3 seconds. The menu can also test wildcard resolution on the WSL side (`probe.dev.test` against dnsmasq) and view the generated `/etc/dnsmasq.d/nexa.conf`.
 
 ---
 

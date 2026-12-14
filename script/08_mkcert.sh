@@ -3,7 +3,7 @@
 # Load utilities
 source utils/utils.sh
 
-nexa_header "8/10: Installing mkcert (SSL)"
+nexa_header "8/11: Installing mkcert (SSL)"
 
 echo -e "${GREEN}Installing libnss3-tools...${NC}"
 sudo apt install -y libnss3-tools

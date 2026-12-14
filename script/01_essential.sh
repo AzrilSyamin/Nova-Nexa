@@ -3,7 +3,7 @@
 # Load utilities
 source utils/utils.sh
 
-nexa_header "1/10: Installing Essential Build Tools"
+nexa_header "1/11: Installing Essential Build Tools"
 
 # Update package lists
 echo -e "${GREEN}Updating package lists...${NC}"

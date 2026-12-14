@@ -3,7 +3,7 @@
 # Load utilities
 source utils/utils.sh
 
-nexa_header "9/10: Installing Redis (Optional)"
+nexa_header "9/11: Installing Redis (Optional)"
 
 echo -e "${GREEN}Installing Redis Server...${NC}"
 sudo apt install -y redis-server

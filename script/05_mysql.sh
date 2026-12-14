@@ -3,7 +3,7 @@
 # Load utilities
 source utils/utils.sh
 
-nexa_header "5/10: Installing MySQL"
+nexa_header "5/11: Installing MySQL"
 
 echo -e "${GREEN}Installing MySQL Server...${NC}"
 sudo apt install -y mysql-server

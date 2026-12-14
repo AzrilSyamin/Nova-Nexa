@@ -3,7 +3,7 @@
 # Load utilities
 source utils/utils.sh
 
-nexa_header "2/10: Installing Git"
+nexa_header "2/11: Installing Git"
 
 if command -v git &> /dev/null; then
     echo -e "${GREEN}Git is already installed: $(git --version)${NC}"

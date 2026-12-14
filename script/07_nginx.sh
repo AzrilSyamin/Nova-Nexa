@@ -3,7 +3,7 @@
 # Load utilities
 source utils/utils.sh
 
-nexa_header "7/10: Installing Nginx"
+nexa_header "7/11: Installing Nginx"
 
 echo -e "${GREEN}Installing Nginx...${NC}"
 sudo apt install -y nginx

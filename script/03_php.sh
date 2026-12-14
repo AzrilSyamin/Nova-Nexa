@@ -3,7 +3,7 @@
 # Load utilities
 source utils/utils.sh
 
-nexa_header "3/10: Installing Multiple PHP Versions"
+nexa_header "3/11: Installing Multiple PHP Versions"
 
 # Add Ondrej PHP PPA
 echo -e "${GREEN}Adding Ondrej PHP PPA...${NC}"

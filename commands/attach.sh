@@ -205,7 +205,7 @@ fi
         echo "Error: Domain '$DOMAIN' is already configured."
         echo "  Config: /etc/nginx/sites-available/${DOMAIN}.conf"
         echo ""
-        echo "To remove it first, run: delsite $DOMAIN"
+        echo "To remove it first, run: del $DOMAIN"
         return 1
     fi
 

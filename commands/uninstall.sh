@@ -71,7 +71,7 @@ run_uninstall() {
     fi
 
     echo -e "\n  ${GREEN}✓ Nova Nexa has been uninstalled.${NC}"
-    echo -e "  Goodbye! To reinstall, run the curl command from GitHub."
+    echo -e "  Goodbye! To reinstall, download the zip from GitHub (see README), unzip, and run bash install.sh."
 
     # Windows-side cleanup (manual — WSL cannot touch Windows admin)
     echo -e "\n  ${YELLOW}Windows cleanup (run in PowerShell as Administrator):${NC}"

@@ -3,7 +3,7 @@
 # Load utilities
 source utils/utils.sh
 
-nexa_header "6/10: Installing NVM & Node.js"
+nexa_header "6/11: Installing NVM & Node.js"
 
 if [ -d "$HOME/.nvm" ]; then
     echo -e "${GREEN}NVM is already installed.${NC}"

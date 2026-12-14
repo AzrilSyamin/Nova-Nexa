@@ -19,6 +19,7 @@ GREEN='\033[0;32m'
 BLUE='\033[1;34m'
 YELLOW='\033[1;33m'
 RED='\033[0;31m'
+WHITE='\033[1;37m'
 NC='\033[0m'
 
 # Configuration
@@ -74,7 +75,7 @@ fi
 # 2. Ask for Full Environment Setup (Part A)
 echo -e "\n${YELLOW}Do you want to perform a Full Environment Setup?${NC}"
 echo -e "This will install PHP (7.4-8.4), MySQL, Nginx, Node.js, mkcert, etc."
-# Use /dev/tty to allow interactive input when run via pipe (curl | bash)
+# Use /dev/tty so interactive prompts still work when stdin is piped
 read -p "Perform full setup? (y/n): " confirm_setup < /dev/tty
 
 if [[ "$confirm_setup" =~ ^[Yy]$ ]]; then

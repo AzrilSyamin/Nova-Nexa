@@ -3,7 +3,7 @@
 # Load utilities
 source utils/utils.sh
 
-nexa_header "4/10: Installing Composer"
+nexa_header "4/11: Installing Composer"
 
 if command -v composer &> /dev/null; then
     echo -e "${GREEN}Composer is already installed: $(composer --version | head -n 1)${NC}"

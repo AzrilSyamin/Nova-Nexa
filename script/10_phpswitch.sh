@@ -3,7 +3,7 @@
 # Load utilities
 source utils/utils.sh
 
-nexa_header "10/10: Installing phpswitch Utility"
+nexa_header "10/11: Installing phpswitch Utility"
 
 PHP_SWITCH_PATH="/usr/local/bin/phpswitch"
 DO_INSTALL=true

@@ -198,7 +198,7 @@ check_internet() {
     return 0
 }
 
-# ── 7. NRPT refresh via hosts-sync bridge ────────────────────────────────
+# ── 6. NRPT refresh via hosts-sync bridge ────────────────────────────────
 # Writes "NRPT <current-wsl-ip>" to the pending queue so the Windows watcher
 # (running as SYSTEM) re-registers the NRPT rules. No UAC prompt needed.
 refresh_nrpt_via_bridge() {
@@ -217,7 +217,7 @@ refresh_nrpt_via_bridge() {
     echo "  🌐 NRPT refresh queued (WSL IP: $ip) — applied in ~3s by Windows watcher."
 }
 
-# ── 8. Ensure dnsmasq wildcard config exists & is active ──────────────────
+# ── 7. Ensure dnsmasq wildcard config exists & is active ──────────────────
 ensure_dnsmasq_config() {
     if ! command -v dnsmasq &> /dev/null; then
         echo "  ⚠ dnsmasq not installed. Run installer: script/11_dnsmasq.sh"
@@ -236,7 +236,7 @@ ensure_dnsmasq_config() {
     fi
 }
 
-# ── 9. Wildcard SSL cert (mkcert, predictable filenames) ─────────────────
+# ── 8. Wildcard SSL cert (mkcert, predictable filenames) ─────────────────
 # Usage: generate_wildcard_cert <DOMAIN> <CERTS_DIR>
 generate_wildcard_cert() {
     local DOMAIN=$1
@@ -249,7 +249,7 @@ generate_wildcard_cert() {
            "$DOMAIN" "*.${DOMAIN}"
 }
 
-# ── 6. UI Helpers ────────────────────────────────────────────────────────────
+# ── 9. UI Helpers ────────────────────────────────────────────────────────────
 # Usage: nexa_header "TEXT" [COLOR]
 nexa_header() {
     local TEXT=$1
