@@ -73,19 +73,15 @@ run_update() {
 
     echo -e "  Latest version  : ${GREEN}$latest_version${NC}"
 
-    # 3. Compare versions
+    # 3. Compare versions (informational only — user decides)
     if [ "${NEXA_VERSION:-unknown}" = "$latest_version" ]; then
-        echo -e "\n  ${GREEN}✓ You are already on the latest version!${NC}"
-        # Self-heal the projects tree when running the new code (e.g. the
-        # REPL was restarted after an update migrated nothing yet).
-        if declare -F ensure_projects_tree >/dev/null; then
-            ensure_projects_tree || true
-        fi
-        return 0
+        echo -e "  ${YELLOW}⚠ Installed version ($NEXA_VERSION) matches latest tag.${NC}"
+    else
+        echo -e "  ${YELLOW}⚠ Version differs: installed ${NEXA_VERSION:-unknown} vs latest $latest_version${NC}"
     fi
 
-    # 4. Ask confirmation
-    echo -e "\n  ${YELLOW}A new update is available!${NC}"
+    # 4. Ask confirmation — always offer download from configured branch
+    echo -e "\n  ${YELLOW}Update from ${REPO} @ ${BRANCH}?${NC}"
     read -p "  Update now? (y/N): " confirm
     [[ ! "$confirm" =~ ^[Yy]$ ]] && { echo "  Update cancelled."; return 0; }
 
