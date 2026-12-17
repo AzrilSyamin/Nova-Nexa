@@ -349,15 +349,42 @@ EXPRESSEOF
         python3 -m venv .venv
         source .venv/bin/activate
 
+        # Ensure pip is available in venv
+        # Debian/Ubuntu python3 may not include pip in venv
+        if ! command -v pip >/dev/null 2>&1; then
+            echo -e "  ${YELLOW}Installing pip in venv...${NC}"
+            curl -sSL https://bootstrap.pypa.io/get-pip.py -o /tmp/get-pip.py 2>/dev/null || {
+                echo -e "  ${RED}⚠ Could not download pip installer${NC}"
+                return 1
+            }
+            python3 /tmp/get-pip.py 2>/dev/null || {
+                echo -e "  ${RED}⚠ pip installation failed${NC}"
+                return 1
+            }
+            rm -f /tmp/get-pip.py
+        fi
+
         case $PY_FRAMEWORK in
             django)
                 echo "Installing Django..."
                 pip install django
+                if [ $? -ne 0 ]; then
+                    echo "Error: Failed to install Django"
+                    return 1
+                fi
                 django-admin startproject core .
+                if [ $? -ne 0 ]; then
+                    echo "Error: Failed to create Django project"
+                    return 1
+                fi
                 ;;
             flask)
                 echo "Installing Flask..."
                 pip install flask
+                if [ $? -ne 0 ]; then
+                    echo "Error: Failed to install Flask"
+                    return 1
+                fi
                 cat > app.py << 'FLASKEOF'
 from flask import Flask
 app = Flask(__name__)
@@ -374,6 +401,10 @@ FLASKEOF
             fastapi)
                 echo "Installing FastAPI + Uvicorn..."
                 pip install fastapi uvicorn
+                if [ $? -ne 0 ]; then
+                    echo "Error: Failed to install FastAPI/Uvicorn"
+                    return 1
+                fi
                 cat > main.py << 'FASTAPIEOF'
 from fastapi import FastAPI
 app = FastAPI()
@@ -400,6 +431,12 @@ HTTPServer(('0.0.0.0', 8000), Handler).serve_forever()
 PYEOF
                 ;;
         esac
+
+        # Verify project was created successfully
+        if [ ! -f "$PROJECT_DIR/manage.py" ] && [ ! -f "$PROJECT_DIR/app.py" ] && [ ! -f "$PROJECT_DIR/main.py" ]; then
+            echo "Error: Python project files were not created"
+            return 1
+        fi
 
         cd "$PROJECTS_BASE/$CATEGORY"
 
