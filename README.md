@@ -20,7 +20,7 @@ Once installed, the `nexa` command gives you an interactive REPL interface to ma
 
 | Command | Description |
 |---|---|
-| `new` | Create a new project (PHP, Laravel, React, Next.js, Vue, etc.) from scratch. Auto-configures SSL, Nginx, and Windows hosts. |
+| `new` | Create a new project (PHP, Laravel, React, Next.js, Vue, Express, Python, Django, Flask, FastAPI) from scratch. Auto-configures SSL, Nginx, and Windows hosts. |
 | `attach` | Attach an existing folder (e.g., cloned from Git) to Nginx and generate SSL certificates instantly. |
 | `del` | Completely delete a project, including its folder, Nginx config, SSL certs, and hosts entry. |
 | `settings` | Settings hub — pick DNS / NRPT status & refresh, Config, Update, or Uninstall. |
@@ -89,7 +89,7 @@ Nova Nexa uses [fzf](https://github.com/junegunn/fzf) fuzzy pickers wherever you
 - **`nexa > menu`** — command palette: fuzzy-pick a command instead of typing it.
 - **`del` with no arguments** — pick the site to delete from a fuzzy list.
 - **`attach` with no arguments** — full TUI flow: pick an existing project folder (category follows automatically) or type a name, then optionally set mode (PHP/JS), PHP version, dev-server port, and wildcard SSL. Any setting already passed as a flag (`--php`, `--js`, `--port`, `--wildcard`, `--cat`) skips its picker; `Esc` keeps the default.
-- **`new` with no arguments** — full TUI flow: type a project name, then pick the category and project type (PHP, Laravel, React, Vue, Next.js, Nuxt, Express) interactively. For JS projects it also asks which dev-server port Nginx should proxy to (framework default, or Custom).
+- **`new` with no arguments** — full TUI flow: type a project name, then pick the category and project type (PHP, Laravel, React, Vue, Next.js, Nuxt, Express, Python, Django, Flask, FastAPI) interactively. For JS projects it also asks which dev-server port Nginx should proxy to (framework default, or Custom). Python projects default to port 8000.
 - **`new <name>` / `attach <name>` without `--cat`** — pick the category interactively.
 - **`settings` hub and the `config`/`dns` sub-menus** — pick an option instead of typing its number.
 - **`phpswitch` with no version** — pick the PHP version.
@@ -103,6 +103,10 @@ From the `nexa` prompt, type `new`:
 - `new api --cat=staging --express` (Express.js)
 - `new myapp --cat=dev --laravel=11 --wildcard` (multi-tenant: SSL + server_name for `*.myapp.dev.test`)
 - `new frontend --cat=study --react --port=5200 --no-ssl` (plain HTTP only; run Vite on custom port 5200)
+- `new myapp --cat=dev --python` (Vanilla Python, Django, Flask, or FastAPI on port 8000)
+- `new myapp --cat=dev --django` (Django project on port 8000)
+- `new myapp --cat=dev --flask` (Flask project on port 8000)
+- `new myapp --cat=dev --fastapi` (FastAPI project on port 8000)
 
 *Categories (`dev`, `staging`, `study`) help organize your code in `~/projects/` and determine the local domain (e.g., `myapp.dev.test`).*
 
@@ -110,10 +114,13 @@ From the `nexa` prompt, type `new`:
 If you cloned a project from GitHub:
 - `attach myapp --cat=dev` (Auto-detects Laravel/PHP)
 - `attach frontend --cat=dev --js --port=5173` (Attaches a Vite JS project)
+- `attach myapp --cat=dev --python` (Python project on port 8000)
 - `attach myapp --cat=dev --wildcard` (Wildcard cert — every subdomain gets valid HTTPS)
 - `attach frontend --cat=dev --js --port=5200 --no-ssl` (plain HTTP; run the dev server on port 5200)
 
 > **JS dev-server port must match.** Nginx proxies the domain to the port chosen at `new`/`attach` time (`--port`, or the TUI port picker — defaults: Vite 5173, Next/Nuxt/Express 3000). Your dev server must listen on that **same** port: set it in the app itself (e.g. `npm run dev -- --host --port 5200` for Vite, `PORT=5200 node index.js` for Express). A mismatch shows up as **502 Bad Gateway**.
+>
+> **Python dev-server port must match.** Python projects default to port 8000. Your dev server (Django `runserver`, Flask `run`, FastAPI `uvicorn`, or vanilla Python) must listen on the same port chosen at `new`/`attach` time. Use `--port=XXXX` to override. A mismatch shows up as **502 Bad Gateway**.
 >
 > **HTTP + HTTPS.** By default both `http://<domain>` (port 80) and `https://<domain>` (port 443, mkcert) work — use whichever you like. Pass `--no-ssl` to `new`/`attach` for plain HTTP only (no certificate generated).
 

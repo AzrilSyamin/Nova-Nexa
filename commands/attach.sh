@@ -2,7 +2,7 @@ run_attachsite() {
     # ══════════════════════════════════════════════════════════════
     #  attach — Attach existing project folder to Nginx + SSL + Hosts
     #
-    #  Usage:
+    # Usage:
     #  attach <n> --cat=<category> [options]
     #    attach            (TUI: pick project, category & optional settings)
     #
@@ -14,7 +14,8 @@ run_attachsite() {
     #  Options:
     #    --php=7.4|8.1|8.2|8.3|8.4   PHP version (default: 8.2)
     #    --js                          JS project (reverse proxy mode)
-    #    --port=XXXX                   Dev server port (default: 3000, Vite: 5173)
+    #    --python                      Python project (reverse proxy mode)
+    #    --port=XXXX                   Dev server port (default: 3000, Vite: 5173, Python: 8000)
     #    --wildcard                    Wildcard SSL cert + server_name (*.domain)
     #    --no-ssl                      Plain HTTP only (port 80, no cert).
     #                                  Default serves BOTH http:// and https://.
@@ -24,6 +25,7 @@ run_attachsite() {
     #    attach myapp --cat=dev --php=8.1
     #    attach myapp --cat=dev --js --port=5173
     #    attach myapp --cat=staging --js --port=3000
+    #    attach myapp --cat=dev --python
     #    attach myapp --cat=dev --wildcard
     # ══════════════════════════════════════════════════════════════
 
@@ -44,7 +46,8 @@ if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
         echo -e "\n${YELLOW}Options:${NC}"
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--php=8.2" "Specify PHP version (default: 8.2)"
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--js" "JS project (uses reverse proxy instead of PHP-FPM)"
-        printf "  ${WHITE}%-15s${NC} %-40s\n" "--port=XXXX" "Dev server port (default: 3000, Vite: 5173)"
+        printf "  ${MAGENTA}%-15s${NC} %-40s\n" "--python" "Python project (reverse proxy mode, port 8000)"
+        printf "  ${WHITE}%-15s${NC} %-40s\n" "--port=XXXX" "Dev server port (default: 3000, Vite: 5173, Python: 8000)"
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--wildcard" "Wildcard SSL cert + server_name (*.domain)"
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--no-ssl" "Plain HTTP only (port 80, no cert). Default: both"
 
@@ -53,6 +56,7 @@ if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
         echo -e "  nexa > ${YELLOW}attach myapp --cat=dev --php=8.1${NC}"
         echo -e "  nexa > ${YELLOW}attach myapp --cat=dev --js --port=5173${NC}"
         echo -e "  nexa > ${YELLOW}attach myapp --cat=staging --js --port=3000${NC}"
+        echo -e "  nexa > ${YELLOW}attach myapp --cat=dev --python${NC}"
         echo -e "  nexa > ${YELLOW}attach myapp --cat=dev --wildcard${NC}"
         echo -e "${BLUE}══════════════════════════════════════════════════════════════${NC}\n"
     return 0
@@ -113,6 +117,7 @@ fi
     local CATEGORY=""
     local PHP_VERSION="8.2"
     local IS_JS=false
+    local IS_PY=false
     local DEV_PORT="3000"
     local WILDCARD=false
     local USE_SSL=true
@@ -125,6 +130,7 @@ fi
             --cat=*)      CATEGORY="${arg#*=}" ;;
             --php=*)      PHP_VERSION="${arg#*=}"; PHP_SET=true ;;
             --js)         IS_JS=true; JS_SET=true ;;
+            --python)     IS_PY=true ;;
             --port=*)     DEV_PORT="${arg#*=}"; PORT_SET=true ;;
             --wildcard)   WILDCARD=true; WILDCARD_SET=true ;;
             --no-ssl)     USE_SSL=false ;;
@@ -164,8 +170,11 @@ fi
         local _opt=""
 
         if [ "$JS_SET" = false ]; then
-            if _opt=$(nexa_pick "Mode: " "PHP (auto-detect Laravel / plain)" "JS (reverse proxy)"); then
-                case $_opt in "JS"*) IS_JS=true ;; esac
+            if _opt=$(nexa_pick "Mode: " "PHP (auto-detect Laravel / plain)" "JS (reverse proxy)" "Python (reverse proxy)"); then
+                case $_opt in
+                    "JS"*)   IS_JS=true ;;
+                    "Python"*) IS_PY=true ;;
+                esac
             fi
         fi
 
@@ -182,6 +191,10 @@ fi
                         *)         DEV_PORT=3000 ;;
                     esac
                 fi
+            fi
+        elif [ "$IS_PY" = true ]; then
+            if [ "$PORT_SET" = false ]; then
+                DEV_PORT=8000
             fi
         elif [ "$PHP_SET" = false ]; then
             if _opt=$(nexa_pick "PHP version: " "8.2 — default" "8.3" "8.4" "8.1" "7.4"); then
@@ -243,6 +256,8 @@ fi
     echo "  Path      : $PROJECT_DIR"
     if [ "$IS_JS" = true ]; then
         echo "  Mode      : JS (reverse proxy → localhost:$DEV_PORT)"
+    elif [ "$IS_PY" = true ]; then
+        echo "  Mode      : Python (reverse proxy → localhost:$DEV_PORT)"
     elif [ "$IS_LARAVEL" = true ]; then
         echo "  Mode      : Laravel (PHP $PHP_VERSION)"
         echo "  Web root  : $WEB_ROOT"
@@ -281,7 +296,7 @@ fi
     # ══════════════════════════════════════════
     #  CREATE NGINX CONFIG & RELOAD SERVICES
     # ══════════════════════════════════════════
-    if [ "$IS_JS" = true ]; then
+    if [ "$IS_JS" = true ] || [ "$IS_PY" = true ]; then
         generate_nginx_js_conf "$DOMAIN" "$DEV_PORT" "$CERTS_DIR" "$WILDCARD" "$USE_SSL"
         reload_web_services "" || return 1
     else
@@ -321,6 +336,25 @@ fi
         echo -e "  ${YELLOW}⚠ PORT MUST MATCH: your dev server must listen on port ${DEV_PORT}.${NC}"
         echo -e "  ${YELLOW}  Nginx proxies to 127.0.0.1:${DEV_PORT} — a different port = 502 Bad Gateway.${NC}"
         echo -e "  ${YELLOW}  Set the same port in your app (CLI flag, vite.config, .env, PORT env...).${NC}"
+        echo ""
+        if [ "$USE_SSL" = true ]; then
+            echo "  Nginx forwards https://${DOMAIN} and http://${DOMAIN} → 127.0.0.1:${DEV_PORT}"
+        else
+            echo "  Nginx forwards http://${DOMAIN} → 127.0.0.1:${DEV_PORT}"
+        fi
+        echo ""
+    elif [ "$IS_PY" = true ]; then
+        echo "  ⚡ Start your dev server FIRST, on port ${DEV_PORT}:"
+        echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
+        echo "     source .venv/bin/activate"
+        echo "     python manage.py runserver 0.0.0.0:${DEV_PORT}     # Django"
+        echo "     flask run --host=0.0.0.0 --port ${DEV_PORT}       # Flask"
+        echo "     uvicorn main:app --host 0.0.0.0 --port ${DEV_PORT} # FastAPI"
+        echo "     python main.py                                     # Vanilla Python"
+        echo ""
+        echo -e "  ${YELLOW}⚠ PORT MUST MATCH: your dev server must listen on port ${DEV_PORT}.${NC}"
+        echo -e "  ${YELLOW}  Nginx proxies to 127.0.0.1:${DEV_PORT} — a different port = 502 Bad Gateway.${NC}"
+        echo -e "  ${YELLOW}  Set the same port in your app (CLI flag, .env, PORT env...).${NC}"
         echo ""
         if [ "$USE_SSL" = true ]; then
             echo "  Nginx forwards https://${DOMAIN} and http://${DOMAIN} → 127.0.0.1:${DEV_PORT}"

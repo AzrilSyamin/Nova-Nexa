@@ -6,6 +6,7 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 RED='\033[0;31m'
 CYAN='\033[0;36m'
+MAGENTA='\033[0;35m'
 WHITE='\033[1;37m'
 NC='\033[0m'
 
@@ -25,6 +26,9 @@ generate_nginx_js_conf() {
     local CERTS_DIR=$3
     local WILDCARD=${4:-false}
     local USE_SSL=${5:-true}
+
+    local WSL_IP
+    WSL_IP=$(hostname -I 2>/dev/null | awk '{print $1}' | head -n1)
 
     if [ "$WILDCARD" = true ]; then
         local SERVER_NAMES="${DOMAIN} *.${DOMAIN}"

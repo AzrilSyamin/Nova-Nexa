@@ -63,6 +63,10 @@ run_newsite() {
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--vue" "Vue + Vite     (port 5173)"
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--nuxt" "Nuxt.js        (port 3000)"
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--express" "Express.js     (port 3000)"
+        printf "  ${MAGENTA}%-15s${NC} %-40s\n" "--python" "Python (vanilla/Django/Flask/FastAPI) (port 8000)"
+        printf "  ${MAGENTA}%-15s${NC} %-40s\n" "--django" "Django project"
+        printf "  ${MAGENTA}%-15s${NC} %-40s\n" "--flask" "Flask project"
+        printf "  ${MAGENTA}%-15s${NC} %-40s\n" "--fastapi" "FastAPI project"
         printf "  ${WHITE}%-15s${NC} %-40s\n" "--port=XXXX" "Override development port manually"
 
         echo -e "\n${YELLOW}Extra Options:${NC}"
@@ -74,6 +78,9 @@ run_newsite() {
         echo -e "  nexa > ${GREEN}new myapp --cat=study --react${NC}"
         echo -e "  nexa > ${GREEN}new myapp --cat=staging --next --port=3001${NC}"
         echo -e "  nexa > ${GREEN}new myapp --cat=dev --laravel=11 --wildcard${NC}"
+        echo -e "  nexa > ${GREEN}new myapp --cat=dev --django${NC}"
+        echo -e "  nexa > ${GREEN}new myapp --cat=dev --flask${NC}"
+        echo -e "  nexa > ${GREEN}new myapp --cat=dev --fastapi${NC}"
         echo -e "${BLUE}══════════════════════════════════════════════════════════════${NC}\n"
         return 0
     fi
@@ -103,6 +110,7 @@ run_newsite() {
     local LARAVEL_VERSION=""
     local PHP_VERSION="8.2"
     local JS_FRAMEWORK=""
+    local PY_FRAMEWORK=""
     local DEV_PORT=""
     local WILDCARD=false
     local USE_SSL=true
@@ -118,6 +126,10 @@ run_newsite() {
             --vue)           JS_FRAMEWORK="vue" ;;
             --nuxt)          JS_FRAMEWORK="nuxt" ;;
             --express)       JS_FRAMEWORK="express" ;;
+            --python)        PY_FRAMEWORK="python" ;;
+            --django)        PY_FRAMEWORK="django" ;;
+            --flask)         PY_FRAMEWORK="flask" ;;
+            --fastapi)       PY_FRAMEWORK="fastapi" ;;
             --port=*)        DEV_PORT="${arg#*=}" ;;
             --wildcard)      WILDCARD=true ;;
             --no-ssl)        USE_SSL=false ;;
@@ -154,7 +166,7 @@ run_newsite() {
     # ── Interactive type picker (TTY only, no type flag given) ─────
     # "php" is first and equals the previous default (plain PHP site),
     # so existing `new name --cat=dev` REPL usage just gains one prompt.
-    if [ "$LARAVEL" = false ] && [ -z "$JS_FRAMEWORK" ] && [ -t 0 ]; then
+    if [ "$LARAVEL" = false ] && [ -z "$JS_FRAMEWORK" ] && [ -z "$PY_FRAMEWORK" ] && [ -t 0 ]; then
         local _type=""
         if _type=$(nexa_pick "Project type: " \
                 "php — Plain PHP site" \
@@ -164,7 +176,11 @@ run_newsite() {
                 "vue — Vue + Vite (5173)" \
                 "next — Next.js (3000)" \
                 "nuxt — Nuxt.js (3000)" \
-                "express — Express.js (3000)"); then
+                "express — Express.js (3000)" \
+                "python — Vanilla Python (8000)" \
+                "django — Django (8000)" \
+                "flask — Flask (8000)" \
+                "fastapi — FastAPI (8000)"); then
             case $_type in
                 "laravel11"*) LARAVEL=true; LARAVEL_VERSION="11" ;;
                 "laravel"*)   LARAVEL=true ;;
@@ -173,6 +189,10 @@ run_newsite() {
                 "next"*)      JS_FRAMEWORK="next" ;;
                 "nuxt"*)      JS_FRAMEWORK="nuxt" ;;
                 "express"*)   JS_FRAMEWORK="express" ;;
+                "python"*)    PY_FRAMEWORK="python" ;;
+                "django"*)    PY_FRAMEWORK="django" ;;
+                "flask"*)     PY_FRAMEWORK="flask" ;;
+                "fastapi"*)   PY_FRAMEWORK="fastapi" ;;
                 "php"*)       : ;;
             esac
         fi
@@ -220,6 +240,9 @@ run_newsite() {
             next|nuxt|express) DEV_PORT=3000 ;;
         esac
     fi
+    if [ -n "$PY_FRAMEWORK" ] && [ -z "$DEV_PORT" ]; then
+        DEV_PORT=8000
+    fi
 
     # ── Check project doesn't already exist ──────────────────────
     if [ -d "$PROJECT_DIR" ]; then
@@ -233,12 +256,15 @@ run_newsite() {
 
     # ── Summary ───────────────────────────────────────────────────
     echo ""
-    echo "════════════════════════════════════════"
+    echo "═══════════════════════════════════════"
     echo "  Creating : $DOMAIN"
     echo "  Category : $CATEGORY"
     echo "  Path     : $PROJECT_DIR"
     if [ -n "$JS_FRAMEWORK" ]; then
         echo "  Framework: $JS_FRAMEWORK"
+        echo "  Dev port : $DEV_PORT"
+    elif [ -n "$PY_FRAMEWORK" ]; then
+        echo "  Framework: $PY_FRAMEWORK"
         echo "  Dev port : $DEV_PORT"
     else
         echo "  PHP      : $PHP_VERSION"
@@ -250,7 +276,7 @@ run_newsite() {
     fi
     [ "$WILDCARD" = true ] && echo "  Wildcard : *.${DOMAIN} (cert + server_name)"
     [ "$USE_SSL" = false ] && echo "  SSL      : off (plain HTTP port 80)"
-    echo "════════════════════════════════════════"
+    echo "═══════════════════════════════════════"
     echo ""
 
 # ══════════════════════════════════════════
@@ -316,6 +342,70 @@ EXPRESSEOF
 
     local WEB_ROOT="$PROJECT_DIR"
 
+    elif [ -n "$PY_FRAMEWORK" ]; then
+
+        cd "$PROJECTS_BASE/$CATEGORY"
+        mkdir -p "$PROJECT_NAME" && cd "$PROJECT_NAME"
+        python3 -m venv .venv
+        source .venv/bin/activate
+
+        case $PY_FRAMEWORK in
+            django)
+                echo "Installing Django..."
+                pip install django
+                django-admin startproject core .
+                ;;
+            flask)
+                echo "Installing Flask..."
+                pip install flask
+                cat > app.py << 'FLASKEOF'
+from flask import Flask
+app = Flask(__name__)
+
+@app.route('/')
+def hello():
+    return {'message': 'Flask server is running!'}
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=8000)
+FLASKEOF
+                echo "flask" > requirements.txt
+                ;;
+            fastapi)
+                echo "Installing FastAPI + Uvicorn..."
+                pip install fastapi uvicorn
+                cat > main.py << 'FASTAPIEOF'
+from fastapi import FastAPI
+app = FastAPI()
+
+@app.get('/')
+def hello():
+    return {'message': 'FastAPI server is running!'}
+FASTAPIEOF
+                echo -e "fastapi\nuvicorn" > requirements.txt
+                ;;
+            python|*)
+                cat > main.py << 'PYEOF'
+from http.server import HTTPServer, BaseHTTPRequestHandler
+import json
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps({'message': 'Python server is running!'}).encode())
+
+HTTPServer(('0.0.0.0', 8000), Handler).serve_forever()
+PYEOF
+                ;;
+        esac
+
+        cd "$PROJECTS_BASE/$CATEGORY"
+
+        local WEB_ROOT="$PROJECT_DIR"
+        local DEV_PORT=8000
+
     elif [ "$LARAVEL" = true ]; then
 
         cd "$PROJECTS_BASE/$CATEGORY"
@@ -367,7 +457,7 @@ EXPRESSEOF
 #  CREATE NGINX CONFIG & RELOAD SERVICES
 # ══════════════════════════════════════════
 
-    if [ -n "$JS_FRAMEWORK" ]; then
+    if [ -n "$JS_FRAMEWORK" ] || [ -n "$PY_FRAMEWORK" ]; then
         generate_nginx_js_conf "$DOMAIN" "$DEV_PORT" "$CERTS_DIR" "$WILDCARD" "$USE_SSL"
         reload_web_services "" || return 1
     else
@@ -397,36 +487,68 @@ EXPRESSEOF
     echo "  Path     : ${PROJECT_DIR}"
     echo ""
 
-    if [ -n "$JS_FRAMEWORK" ]; then
-        echo "  ⚡ Start your dev server FIRST, on port ${DEV_PORT}:"
-        echo ""
-        case $JS_FRAMEWORK in
-            react|vue)
-                echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
-                echo "     npm run dev -- --host --port ${DEV_PORT}"
-                ;;
-            next|nuxt)
-                echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
-                echo "     npm run dev -- --port ${DEV_PORT}"
-                ;;
-            express)
-                echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
-                echo "     PORT=${DEV_PORT} node index.js"
-                ;;
-        esac
-        echo ""
-        echo -e "  ${YELLOW}⚠ PORT MUST MATCH: your dev server must listen on port ${DEV_PORT}.${NC}"
-        echo -e "  ${YELLOW}  Nginx proxies to 127.0.0.1:${DEV_PORT} — a different port = 502 Bad Gateway.${NC}"
-        echo -e "  ${YELLOW}  Set the same port in your app (CLI flag, vite.config, .env, PORT env...).${NC}"
-        echo ""
-        if [ "$USE_SSL" = true ]; then
-            echo "  Nginx forwards https://${DOMAIN} and http://${DOMAIN} → 127.0.0.1:${DEV_PORT}"
-        else
-            echo "  Nginx forwards http://${DOMAIN} → 127.0.0.1:${DEV_PORT}"
+        if [ -n "$JS_FRAMEWORK" ]; then
+            echo "  ⚡ Start your dev server FIRST, on port ${DEV_PORT}:"
+            echo ""
+            case $JS_FRAMEWORK in
+                react|vue)
+                    echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
+                    echo "     npm run dev -- --host --port ${DEV_PORT}"
+                    ;;
+                next|nuxt)
+                    echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
+                    echo "     npm run dev -- --port ${DEV_PORT}"
+                    ;;
+                express)
+                    echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
+                    echo "     PORT=${DEV_PORT} node index.js"
+                    ;;
+            esac
+            echo ""
+            echo -e "  ${YELLOW}⚠ PORT MUST MATCH: your dev server must listen on port ${DEV_PORT}.${NC}"
+            echo -e "  ${YELLOW}  Nginx proxies to 127.0.0.1:${DEV_PORT} — a different port = 502 Bad Gateway.${NC}"
+            echo -e "  ${YELLOW}  Set the same port in your app (CLI flag, vite.config, .env, PORT env...).${NC}"
+            echo ""
+            if [ "$USE_SSL" = true ]; then
+                echo "  Nginx forwards https://${DOMAIN} and http://${DOMAIN} → 127.0.0.1:${DEV_PORT}"
+            else
+                echo "  Nginx forwards http://${DOMAIN} → 127.0.0.1:${DEV_PORT}"
+            fi
+            echo ""
+        elif [ -n "$PY_FRAMEWORK" ]; then
+            echo "  ⚡ Start your dev server FIRST, on port ${DEV_PORT}:"
+            echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
+            case $PY_FRAMEWORK in
+                django)
+                    echo "     source .venv/bin/activate"
+                    echo "     python manage.py runserver 0.0.0.0:${DEV_PORT}"
+                    ;;
+                flask)
+                    echo "     source .venv/bin/activate"
+                    echo "     flask run --host=0.0.0.0 --port ${DEV_PORT}"
+                    ;;
+                fastapi)
+                    echo "     source .venv/bin/activate"
+                    echo "     uvicorn main:app --host 0.0.0.0 --port ${DEV_PORT}"
+                    ;;
+                python|*)
+                    echo "     source .venv/bin/activate"
+                    echo "     python main.py"
+                    ;;
+            esac
+            echo ""
+            echo -e "  ${YELLOW}⚠ PORT MUST MATCH: your dev server must listen on port ${DEV_PORT}.${NC}"
+            echo -e "  ${YELLOW}  Nginx proxies to 127.0.0.1:${DEV_PORT} — a different port = 502 Bad Gateway.${NC}"
+            echo -e "  ${YELLOW}  Set the same port in your app (CLI flag, .env, PORT env...).${NC}"
+            echo ""
+            if [ "$USE_SSL" = true ]; then
+                echo "  Nginx forwards https://${DOMAIN} and http://${DOMAIN} → 127.0.0.1:${DEV_PORT}"
+            else
+                echo "  Nginx forwards http://${DOMAIN} → 127.0.0.1:${DEV_PORT}"
+            fi
+            echo ""
         fi
-        echo ""
-    fi
 
-    echo "  $HOSTS_MSG"
-    echo ""
+        echo "  $HOSTS_MSG"
+        echo ""
 }
