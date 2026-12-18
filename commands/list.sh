@@ -4,6 +4,7 @@ show_list() {
     list_sites() {
         # OSC 8 escape sequences for clickable hyperlinks in modern terminals
         # kitty, iTerm2, Windows Terminal, VS Code terminal, Linux GNOME Terminal
+        # Start: ESC]8;;URL ESC\  End: ESC]8;; ESC\
         local LINK_START=$'\e]8;;'
         local LINK_END=$'\e]8;;'
         local ST=$'\e\\'
@@ -28,10 +29,15 @@ show_list() {
                 local TYPE="Static"; PORT="-"; COLOR=$NC
             fi
 
-            # Print each row: PROJECT, DOMAIN (clickable), PORT, TYPE
+            # Print PROJECT column
             printf "%-20s " "$PROJECT"
-            # Domain as clickable link (OSC 8) - the visible text is the domain itself
+            # Print DOMAIN column: clickable OSC 8 link (visible text = domain only)
             printf "${LINK_START}https://${DOMAIN}${ST}${DOMAIN}${LINK_END}${ST}"
+            # Pad remaining width up to 30 chars outside the link so columns align
+            local pad=$((30 - ${#DOMAIN}))
+            [ $pad -lt 0 ] && pad=0
+            printf "%*s" "$pad" ""
+            # Print PORT and TYPE columns
             printf " ${COLOR}%-10s${NC} %-10s\n" "$PORT" "$TYPE"
         done
         echo -e "${BLUE}============================================================================${NC}"
