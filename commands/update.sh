@@ -103,12 +103,22 @@ run_update() {
         fi
         rm -rf "$TEMP_DIR"
 
+        rm -rf "$TEMP_DIR"
+
         # Remember what is installed now (shown on the next Update screen).
         _set_config "NEXA_INSTALLED_REF" "${_repo}@${_ref}"
 
         echo -e "\n  ${GREEN}✓ Nova Nexa updated from ${_repo} @ ${_ref}!${NC}"
-        echo -e "  ${YELLOW}Please restart Nova Nexa for changes to take effect.${NC}"
-        echo -e "  (Type 'exit' then run 'nexa' again)\n"
+        echo -e "  ${YELLOW}Restarting Nova Nexa automatically...${NC}"
+        sleep 2
+        # Auto-restart: the old loaded copy in memory keeps running otherwise,
+        # so the user would not see the update until a manual exit. exec the
+        # same entry point (main.sh) so the new version loads immediately.
+        if [ -x "$INSTALL_DIR/main.sh" ]; then
+            exec "$INSTALL_DIR/main.sh"
+        else
+            echo -e "  ${RED}✗ Could not restart automatically — exit and run 'nexa' again.${NC}"
+        fi
     }
 
     # ── Info ────────────────────────────────────────────────────────

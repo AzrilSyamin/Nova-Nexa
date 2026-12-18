@@ -352,4 +352,10 @@ echo -e "    ${YELLOW}(Check anytime with: ${GREEN}nexa > settings → DNS / NRP
 echo -e "\n${BLUE}══════════════════════════════════════════════════════════════${NC}"
 
 echo -e "\n${YELLOW}Reloading shell to apply changes...${NC}\n"
-exec bash
+# Re-exec the user's own login shell (not bash) so zsh/fish users keep
+# their shell. Falls back to bash when $SHELL is empty or not executable.
+if [ -n "$SHELL" ] && [ -x "$SHELL" ]; then
+    exec "$SHELL" -l
+else
+    exec bash -l
+fi
