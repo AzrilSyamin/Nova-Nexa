@@ -8,7 +8,7 @@ run_attachsite() {
     #
     #  Categories (required):
     #    --cat=dev       ~/projects/dev/<n>     → https://<n>.dev.test
-    #    --cat=staging   ~/projects/staging/<n> → https://<n>.staging.test
+    #    --cat=stag      ~/projects/stag/<n> → https://<n>.stag.test
     #    --cat=study     ~/projects/study/<n>   → https://<n>.study.test
     #
     #  Options:
@@ -24,12 +24,12 @@ run_attachsite() {
     #    attach myapp --cat=dev
     #    attach myapp --cat=dev --php=8.1
     #    attach myapp --cat=dev --js --port=5173
-    #    attach myapp --cat=staging --js --port=3000
+    #    attach myapp --cat=stag --js --port=3000
     #    attach myapp --cat=dev --python
     #    attach myapp --cat=dev --wildcard
     # ══════════════════════════════════════════════════════════════
 
-    local VALID_CATEGORIES="dev staging study"
+    local VALID_CATEGORIES="dev stag study"
     local PROJECTS_BASE="${NEXA_PROJECTS_REAL:-/var/www/projects}"
     local CERTS_DIR="$HOME/.local/share/mkcert"
 
@@ -40,7 +40,7 @@ if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
 
         echo -e "${YELLOW}Categories (required):${NC}"
         printf "  ${GREEN}%-15s${NC} %-40s\n" "--cat=dev" "~/projects/dev/<name>     → <name>.dev.test"
-        printf "  ${YELLOW}%-15s${NC} %-40s\n" "--cat=staging" "~/projects/staging/<name> → <name>.staging.test"
+        printf "  ${YELLOW}%-15s${NC} %-40s\n" "--cat=stag" "~/projects/stag/<name> → <name>.stag.test"
         printf "  ${BLUE}%-15s${NC} %-40s\n" "--cat=study" "~/projects/study/<name>   → <name>.study.test"
 
         echo -e "\n${YELLOW}Options:${NC}"
@@ -55,7 +55,7 @@ if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
         echo -e "  nexa > ${YELLOW}attach myapp --cat=dev${NC}"
         echo -e "  nexa > ${YELLOW}attach myapp --cat=dev --php=8.1${NC}"
         echo -e "  nexa > ${YELLOW}attach myapp --cat=dev --js --port=5173${NC}"
-        echo -e "  nexa > ${YELLOW}attach myapp --cat=staging --js --port=3000${NC}"
+        echo -e "  nexa > ${YELLOW}attach myapp --cat=stag --js --port=3000${NC}"
         echo -e "  nexa > ${YELLOW}attach myapp --cat=dev --python${NC}"
         echo -e "  nexa > ${YELLOW}attach myapp --cat=dev --wildcard${NC}"
         echo -e "${BLUE}══════════════════════════════════════════════════════════════${NC}\n"
@@ -144,14 +144,14 @@ fi
 
     # ── Resolve category (interactive picker when missing + TTY) ───
     if [ -z "$CATEGORY" ] && [ -t 0 ]; then
-        CATEGORY=$(nexa_pick "Category: " "dev" "staging" "study") || CATEGORY=""
+        CATEGORY=$(nexa_pick "Category: " "dev" "stag" "study") || CATEGORY=""
     fi
 
     # ── Validate category ─────────────────────────────────────────
     if [ -z "$CATEGORY" ]; then
         echo ""
         echo "Error: --cat is required."
-        echo "  --cat=dev | --cat=staging | --cat=study"
+        echo "  --cat=dev | --cat=stag | --cat=study"
         echo ""
         echo "Example: attach $PROJECT_NAME --cat=dev"
         return 1
@@ -159,7 +159,7 @@ fi
 
     if [[ ! " $VALID_CATEGORIES " =~ " $CATEGORY " ]]; then
         echo ""
-        echo "Error: Invalid category '$CATEGORY'. Valid: dev, staging, study"
+        echo "Error: Invalid category '$CATEGORY'. Valid: dev, stag, study"
         return 1
     fi
 

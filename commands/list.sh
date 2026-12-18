@@ -16,7 +16,7 @@ show_list() {
 
         for file in /etc/nginx/sites-available/*.conf; do
             [ -e "$file" ] || continue
-            local PROJECT=$(basename "$file" .conf | sed 's/.test//' | sed 's/.staging//' | sed 's/.dev//' | sed 's/.study//')
+            local PROJECT=$(basename "$file" .conf | sed 's/.test//' | sed 's/.stag//' | sed 's/.dev//' | sed 's/.study//')
             local DOMAIN=$(grep "server_name" "$file" | head -n 1 | awk '{print $2}' | tr -d ';')
 
             # Extract CATEGORY from domain: format is <name>.<cat>.test

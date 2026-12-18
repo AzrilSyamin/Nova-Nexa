@@ -61,7 +61,7 @@ nexa_help() {
     echo -e "\n${YELLOW}Project Categories:${NC}"
     echo -e "  Nova Nexa organizes projects into three categories:"
     echo -e "  - ${GREEN}dev${NC}     : Active development / real projects"
-    echo -e "  - ${YELLOW}staging${NC} : Testing / pre-production"
+    echo -e "  - ${YELLOW}stag${NC}      : Testing / pre-production"
     echo -e "  - ${BLUE}study${NC}   : Learning, experiments & scratchpads"
 
     echo -e "\n${CYAN}Tips:${NC}"

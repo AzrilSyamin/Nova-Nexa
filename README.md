@@ -100,7 +100,7 @@ The installer installs `fzf` automatically (`sudo apt install fzf` to add it man
 From the `nexa` prompt, type `new`:
 - `new myapp --cat=dev --laravel=11` (Laravel 11 with PHP 8.2)
 - `new frontend --cat=study --react` (React + Vite)
-- `new api --cat=staging --express` (Express.js)
+- `new api --cat=stag --express` (Express.js)
 - `new myapp --cat=dev --laravel=11 --wildcard` (multi-tenant: SSL + server_name for `*.myapp.dev.test`)
 - `new frontend --cat=study --react --port=5200 --no-ssl` (plain HTTP only; run Vite on custom port 5200)
 - `new myapp --cat=dev --python` (Vanilla Python, Django, Flask, or FastAPI on port 8000)
@@ -108,7 +108,7 @@ From the `nexa` prompt, type `new`:
 - `new myapp --cat=dev --flask` (Flask project on port 8000)
 - `new myapp --cat=dev --fastapi` (FastAPI project on port 8000)
 
-*Categories (`dev`, `staging`, `study`) help organize your code in `~/projects/` and determine the local domain (e.g., `myapp.dev.test`).*
+*Categories (`dev`, `stag`, `study`) help organize your code in `~/projects/` and determine the local domain (e.g., `myapp.dev.test`).*
 
 ### Attaching Existing Projects
 If you cloned a project from GitHub:
@@ -206,7 +206,7 @@ while ($true) {
                 }
                 elseif ($action -eq "NRPT") {
                     $newIp = $parts[1]
-                    foreach ($ns in @(".dev.test", ".staging.test", ".study.test")) {
+                    foreach ($ns in @(".dev.test", ".stag.test", ".study.test")) {
                         Get-DnsClientNrptRule -ErrorAction SilentlyContinue |
                             Where-Object { $_.Namespace -eq $ns } |
                             Remove-DnsClientNrptRule -Force -ErrorAction SilentlyContinue
@@ -354,7 +354,7 @@ C:\wsl-hosts-sync\first-setup\            C:\ProgramData\nexa-dns\
                               (runs the ProgramData copy at every logon)
 ```
 
-This registers a Scheduled Task (`Nexa WSL DNS NRPT Sync`) that runs at every logon, re-pointing `.dev.test` / `.staging.test` / `.study.test` at the current WSL IP. Run it once now to activate immediately:
+This registers a Scheduled Task (`Nexa WSL DNS NRPT Sync`) that runs at every logon, re-pointing `.dev.test` / `.stag.test` / `.study.test` at the current WSL IP. Run it once now to activate immediately:
 
 ```powershell
 Start-ScheduledTask -TaskName 'Nexa WSL DNS NRPT Sync'
@@ -368,7 +368,7 @@ Start-ScheduledTask -TaskName 'Nexa WSL DNS NRPT Sync'
 ```powershell
 Resolve-DnsName admin-demo.myapp.dev.test   # → 127.0.0.1
 Resolve-DnsName anything.study.test              # → 127.0.0.1
-ping school.staging.test                         # → 127.0.0.1
+ping school.stag.test                         # → 127.0.0.1
 ```
 
 If the browser fails while `Resolve-DnsName` works: disable "Secure DNS / DNS over HTTPS" in the browser (it bypasses NRPT), and open an incognito tab (browser DNS cache).
@@ -403,7 +403,7 @@ Projects are organised by category under `~/projects/` — a symlink to the real
 ```
 /var/www/projects/          (real directory; ~/projects links here)
 ├── dev/        → active development projects
-├── staging/    → staging / pre-production
+├── stag/       → staging / pre-production
 └── study/      → learning & experiments
 ```
 
@@ -414,7 +414,7 @@ The category is embedded in the `.test` domain, so projects across categories ne
 | Category | Path | Domain |
 |---|---|---|
 | `dev` | `~/projects/dev/<name>` | `<name>.dev.test` |
-| `staging` | `~/projects/staging/<name>` | `<name>.staging.test` |
+| `stag` | `~/projects/stag/<name>` | `<name>.stag.test` |
 | `study` | `~/projects/study/<name>` | `<name>.study.test` |
 
 ---

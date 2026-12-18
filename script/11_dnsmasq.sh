@@ -68,7 +68,7 @@ sudo tee /etc/dnsmasq.d/nexa.conf > /dev/null << 'EOF'
 # Every subdomain resolves to localhost, which Windows reaches via WSL2
 # localhost forwarding after the NRPT rules send queries here.
 address=/dev.test/127.0.0.1
-address=/staging.test/127.0.0.1
+address=/stag.test/127.0.0.1
 address=/study.test/127.0.0.1
 
 # Bind to all interfaces EXCEPT loopback: WSL's own DNS forwarder occupies

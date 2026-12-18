@@ -276,7 +276,7 @@ ensure_projects_tree() {
     sudo chmod 2775 "$real"
 
     local cat
-    for cat in dev staging study; do
+    for cat in dev stag study; do
         [ -d "$real/$cat" ] || mkdir -p "$real/$cat" 2>/dev/null || sudo mkdir -p "$real/$cat"
         sudo chown "$owner:$grp" "$real/$cat"
         sudo chmod 2775 "$real/$cat"

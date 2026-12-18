@@ -7,7 +7,7 @@ run_newsite() {
     #
     #  Categories (required):
     #    --cat=dev       ~/projects/dev/<name>     → https://<name>.dev.test
-    #    --cat=staging   ~/projects/staging/<name> → https://<name>.staging.test
+    #    --cat=stag      ~/projects/stag/<name> → https://<name>.stag.test
     #    --cat=study     ~/projects/study/<name>   → https://<name>.study.test
     #
     #  PHP options:
@@ -33,11 +33,11 @@ run_newsite() {
     #  Examples:
     #    new myapp --cat=dev --laravel=11
     #    new myapp --cat=study --react
-    #    new myapp --cat=staging --next --port=3001
+    #    new myapp --cat=stag --next --port=3001
     #    new myapp --cat=dev --laravel=11 --wildcard
     # ══════════════════════════════════════════════════════════════
 
-    local VALID_CATEGORIES="dev staging study"
+    local VALID_CATEGORIES="dev stag study"
     local PROJECTS_BASE="${NEXA_PROJECTS_REAL:-/var/www/projects}"
     local CERTS_DIR="$HOME/.local/share/mkcert"
 
@@ -48,7 +48,7 @@ run_newsite() {
 
         echo -e "${YELLOW}Categories (required):${NC}"
         printf "  ${GREEN}%-15s${NC} %-40s\n" "--cat=dev" "~/projects/dev/<name>     → <name>.dev.test"
-        printf "  ${YELLOW}%-15s${NC} %-40s\n" "--cat=staging" "~/projects/staging/<name> → <name>.staging.test"
+        printf "  ${YELLOW}%-15s${NC} %-40s\n" "--cat=stag" "~/projects/stag/<name> → <name>.stag.test"
         printf "  ${BLUE}%-15s${NC} %-40s\n" "--cat=study" "~/projects/study/<name>   → <name>.study.test"
 
         echo -e "\n${YELLOW}PHP Options:${NC}"
@@ -76,7 +76,7 @@ run_newsite() {
         echo -e "\n${CYAN}Examples:${NC}"
         echo -e "  nexa > ${GREEN}new myapp --cat=dev --laravel=11 --php=8.3${NC}"
         echo -e "  nexa > ${GREEN}new myapp --cat=study --react${NC}"
-        echo -e "  nexa > ${GREEN}new myapp --cat=staging --next --port=3001${NC}"
+        echo -e "  nexa > ${GREEN}new myapp --cat=stag --next --port=3001${NC}"
         echo -e "  nexa > ${GREEN}new myapp --cat=dev --laravel=11 --wildcard${NC}"
         echo -e "  nexa > ${GREEN}new myapp --cat=dev --django${NC}"
         echo -e "  nexa > ${GREEN}new myapp --cat=dev --flask${NC}"
@@ -140,7 +140,7 @@ run_newsite() {
     # Only engage interactively when stdin is a terminal (REPL use).
     # In pipes/scripts the original error behaviour below is preserved.
     if [ -z "$CATEGORY" ] && [ -t 0 ]; then
-        CATEGORY=$(nexa_pick "Category: " "dev" "staging" "study") || CATEGORY=""
+        CATEGORY=$(nexa_pick "Category: " "dev" "stag" "study") || CATEGORY=""
     fi
 
     # ── Validate category ─────────────────────────────────────────
@@ -149,7 +149,7 @@ run_newsite() {
         echo "Error: --cat is required."
         echo ""
         echo "  --cat=dev      Active development"
-        echo "  --cat=staging  Staging / pre-production"
+        echo "  --cat=stag     Staging / pre-production"
         echo "  --cat=study    Learning & experiments"
         echo ""
         echo "Example: new $PROJECT_NAME --cat=dev"
@@ -159,7 +159,7 @@ run_newsite() {
     if [[ ! " $VALID_CATEGORIES " =~ " $CATEGORY " ]]; then
         echo ""
         echo "Error: Invalid category '$CATEGORY'."
-        echo "Valid options: dev, staging, study"
+        echo "Valid options: dev, stag, study"
         return 1
     fi
 
