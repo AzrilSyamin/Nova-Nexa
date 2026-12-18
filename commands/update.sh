@@ -1,28 +1,43 @@
 run_update() {
     local INSTALL_DIR="/opt/nexa"
     # Source repo/branch come from ~/.config/nexa/config.sh (set by the
-    # installer, editable there or via settings → Config). Defaults keep old
+    # installer, editable here or via settings → Update). Defaults keep old
     # behaviour: upstream main.
     local REPO="${NEXA_REPO:-azrilsyamin/nova-nexa}"
     local BRANCH="${NEXA_BRANCH:-main}"
-    # Values that look like version tags (v1.0.0, v2.1.3-rc1) live under
-    # refs/tags, everything else is treated as a branch (refs/heads).
+    local CONFIG_FILE="$HOME/.config/nexa/config.sh"
+
+    # GitHub archive URL for a ref: version-looking refs (v1.0.0, v2.1.3-rc1)
+    # live under refs/tags, everything else is a branch (refs/heads).
     # Branch names containing "/" are URL-encoded for the GitHub endpoint.
-    if [[ "$BRANCH" =~ ^v[0-9] ]]; then
-        local ZIP_URL="https://github.com/${REPO}/archive/refs/tags/${BRANCH}.zip"
-    else
-        local _branch_enc="${BRANCH//\//%2F}"
-        local ZIP_URL="https://github.com/${REPO}/archive/refs/heads/${_branch_enc}.zip"
-    fi
-    local TAGS_API="https://api.github.com/repos/${REPO}/tags"
+    _ref_zip_url() {
+        local _repo="$1" _ref="$2"
+        if [[ "$_ref" =~ ^v[0-9] ]]; then
+            echo "https://github.com/${_repo}/archive/refs/tags/${_ref}.zip"
+        else
+            local _enc="${_ref//\//%2F}"
+            echo "https://github.com/${_repo}/archive/refs/heads/${_enc}.zip"
+        fi
+    }
+
+    # Write (or replace) one KEY="value" line in the user config.
+    _set_config() {
+        local _key="$1" _val="$2"
+        if [ ! -f "$CONFIG_FILE" ]; then
+            mkdir -p "$(dirname "$CONFIG_FILE")"
+            printf '%s="%s"\n' "$_key" "$_val" > "$CONFIG_FILE"
+        elif grep -q "^${_key}=" "$CONFIG_FILE"; then
+            sed -i "s|^${_key}=.*|${_key}=\"${_val}\"|" "$CONFIG_FILE"
+        else
+            printf '%s="%s"\n' "$_key" "$_val" >> "$CONFIG_FILE"
+        fi
+    }
 
     # Stage (refresh) the Windows first-setup scripts from the installed
     # copy in $INSTALL_DIR/windows. Idempotent — called early so a plain
     # 'Update' self-heals first-setup even when already on the latest
-    # version (machines that installed before the staging feature existed
-    # were never refreshed, because the version number did not change and
-    # the old flow returned early), and again after a successful replace
-    # so the NEW scripts are staged.
+    # version, and again after a successful replace so the NEW scripts are
+    # staged.
     _stage_first_setup() {
         local _sync_dir="${NEXA_HOSTS_SYNC_DIR:-/mnt/c/wsl-hosts-sync}"
         local _first_setup="${_sync_dir}/first-setup"
@@ -47,80 +62,164 @@ run_update() {
         fi
     }
 
+    # Download $1 (repo) @ $2 (ref) and replace the install. Returns non-zero
+    # on failure. On success records NEXA_INSTALLED_REF in the config.
+    _install_ref() {
+        local _repo="$1" _ref="$2"
+        local _zip_url
+        _zip_url=$(_ref_zip_url "$_repo" "$_ref")
+
+        echo -e "\n  ${BLUE}Downloading ${_repo} @ ${_ref}...${NC}"
+        local TEMP_DIR
+        TEMP_DIR=$(mktemp -d)
+
+        if ! curl -sSL "$_zip_url" -o "$TEMP_DIR/nexa.zip"; then
+            echo -e "  ${RED}✗ Download failed. Please try again later.${NC}"
+            rm -rf "$TEMP_DIR"
+            return 1
+        fi
+
+        echo -e "  ${BLUE}Replacing old files...${NC}"
+        unzip -q "$TEMP_DIR/nexa.zip" -d "$TEMP_DIR"
+        local EXTRACTED_DIR
+        EXTRACTED_DIR=$(find "$TEMP_DIR" -mindepth 1 -maxdepth 1 -type d | head -1)
+
+        sudo rm -rf "$INSTALL_DIR"
+        sudo mkdir -p "$INSTALL_DIR"
+        sudo cp -ra "$EXTRACTED_DIR"/. "$INSTALL_DIR"
+        sudo chmod +x "$INSTALL_DIR/main.sh"
+        sudo ln -sf "$INSTALL_DIR/main.sh" /usr/local/bin/nexa
+
+        # Stage the NEW Windows first-setup scripts from the freshly replaced
+        # install, so the user can re-run install-nrpt-autorun.ps1 as
+        # Administrator without downloading anything.
+        _stage_first_setup
+
+        # Migrate the projects tree with the freshly installed utils (the
+        # currently loaded copy may predate ensure_projects_tree).
+        if grep -q "ensure_projects_tree" "$INSTALL_DIR/utils/utils.sh" 2>/dev/null; then
+            source "$INSTALL_DIR/utils/utils.sh"
+            ensure_projects_tree || true
+        fi
+        rm -rf "$TEMP_DIR"
+
+        # Remember what is installed now (shown on the next Update screen).
+        _set_config "NEXA_INSTALLED_REF" "${_repo}@${_ref}"
+
+        echo -e "\n  ${GREEN}✓ Nova Nexa updated from ${_repo} @ ${_ref}!${NC}"
+        echo -e "  ${YELLOW}Please restart Nova Nexa for changes to take effect.${NC}"
+        echo -e "  (Type 'exit' then run 'nexa' again)\n"
+    }
+
+    # ── Info ────────────────────────────────────────────────────────
     nexa_header "NOVA NEXA - UPDATE"
     echo -e "\n  Current version : ${YELLOW}${NEXA_VERSION:-unknown}${NC}"
     echo -e "  Update source   : ${GREEN}${REPO} @ ${BRANCH}${NC}"
+    if [ -n "${NEXA_INSTALLED_REF:-}" ]; then
+        echo -e "  Installed from  : ${CYAN}${NEXA_INSTALLED_REF}${NC}"
+    fi
 
     # Self-heal first-setup from the currently installed copy, regardless
-    # of internet/version/update outcome below.
+    # of internet/update outcome below.
     _stage_first_setup
 
-    # 1. Check internet first
-    echo -e "  Checking internet connection..."
+    # ── Internet + latest tag ───────────────────────────────────────
+    echo -e "\n  Checking internet connection..."
     check_internet || return 1
 
-    # 2. Fetch latest tag from GitHub Tags API
-    echo -e "  Checking for updates..."
+    echo -e "  Checking latest release..."
+    local TAGS_API="https://api.github.com/repos/${REPO}/tags"
     local latest_version
-    latest_version=$(curl -sSL "$TAGS_API" \
+    latest_version=$(curl -sSL --max-time 15 "$TAGS_API" \
         | grep -o '"name": *"[^"]*"' | head -1 \
         | sed 's/"name": *"\([^"]*\)"/\1/')
 
-    if [ -z "$latest_version" ]; then
-        echo -e "  ${RED}✗ Could not fetch version info from GitHub.${NC}"
-        return 1
-    fi
-
-    echo -e "  Latest version  : ${GREEN}$latest_version${NC}"
-
-    # 3. Compare versions (informational only — user decides)
-    if [ "${NEXA_VERSION:-unknown}" = "$latest_version" ]; then
-        echo -e "  ${YELLOW}⚠ Installed version ($NEXA_VERSION) matches latest tag.${NC}"
+    if [ -n "$latest_version" ]; then
+        echo -e "  Latest tag      : ${GREEN}$latest_version${NC}"
+        if [ "${NEXA_VERSION:-unknown}" = "$latest_version" ]; then
+            echo -e "  ${GREEN}✓ Installed version matches the latest tag.${NC}"
+        fi
     else
-        echo -e "  ${YELLOW}⚠ Version differs: installed ${NEXA_VERSION:-unknown} vs latest $latest_version${NC}"
+        echo -e "  ${YELLOW}⚠ Could not fetch latest tag (rate limit / offline).${NC}"
     fi
 
-    # 4. Ask confirmation — always offer download from configured branch
-    echo -e "\n  ${YELLOW}Update from ${REPO} @ ${BRANCH}?${NC}"
-    read -p "  Update now? (y/N): " confirm
-    [[ ! "$confirm" =~ ^[Yy]$ ]] && { echo "  Update cancelled."; return 0; }
+    # ── One screen: pick an action ──────────────────────────────────
+    echo ""
+    local _opts=(
+        "Update from ${BRANCH} (current source)"
+    )
+    if [ -n "$latest_version" ] && [ "$latest_version" != "$BRANCH" ]; then
+        _opts+=("Switch to ${latest_version} (latest tag) & install")
+    fi
+    _opts+=(
+        "Change source (branch / tag) & install"
+        "Cancel / go back"
+    )
 
-    # 5. Download, clean replace, fix permissions
-    echo -e "\n  ${BLUE}Downloading update...${NC}"
-    local TEMP_DIR
-    TEMP_DIR=$(mktemp -d)
-
-    if ! curl -sSL "$ZIP_URL" -o "$TEMP_DIR/nexa.zip"; then
-        echo -e "  ${RED}✗ Download failed. Please try again later.${NC}"
-        rm -rf "$TEMP_DIR"
-        return 1
+    local sel=""
+    if ! sel=$(nexa_pick "Update: " "${_opts[@]}"); then
+        echo "  Update cancelled."
+        return 0
     fi
 
-    echo -e "  ${BLUE}Replacing old files...${NC}"
-    unzip -q "$TEMP_DIR/nexa.zip" -d "$TEMP_DIR"
-    local EXTRACTED_DIR
-    EXTRACTED_DIR=$(find "$TEMP_DIR" -mindepth 1 -maxdepth 1 -type d | head -1)
+    case $sel in
+        "Update from "*)
+            _install_ref "$REPO" "$BRANCH"
+            ;;
+        "Switch to "*)
+            local _tag="${sel#Switch to }"
+            _tag="${_tag%% (latest tag)*}"
+            _set_config "NEXA_REPO" "$REPO"
+            _set_config "NEXA_BRANCH" "$_tag"
+            _install_ref "$REPO" "$_tag"
+            ;;
+        "Change source"*)
+            # fzf picker: fetch branches + tags from GitHub and pick one.
+            # Falls back to the text prompts when fzf is unavailable, the
+            # fetch fails, or "Custom" is chosen. Installs right after.
+            local new_repo="$REPO"
+            local new_ref="$BRANCH"
+            local _picked=false
 
-    sudo rm -rf "$INSTALL_DIR"
-    sudo mkdir -p "$INSTALL_DIR"
-    sudo cp -ra "$EXTRACTED_DIR"/. "$INSTALL_DIR"
-    sudo chmod +x "$INSTALL_DIR/main.sh"
-    sudo ln -sf "$INSTALL_DIR/main.sh" /usr/local/bin/nexa
+            if nexa_fzf_available; then
+                local _refs=()
+                local _r
+                while IFS= read -r _r; do
+                    [ -n "$_r" ] && _refs+=("$_r (branch)")
+                done < <(curl -sSL --max-time 10 "https://api.github.com/repos/${REPO}/branches" 2>/dev/null \
+                    | grep -o '"name": *"[^"]*"' | sed 's/"name": *"\([^"]*\)"/\1/')
+                while IFS= read -r _r; do
+                    [ -n "$_r" ] && _refs+=("$_r (tag)")
+                done < <(curl -sSL --max-time 10 "https://api.github.com/repos/${REPO}/tags" 2>/dev/null \
+                    | grep -o '"name": *"[^"]*"' | sed 's/"name": *"\([^"]*\)"/\1/')
+                if [ ${#_refs[@]} -gt 0 ]; then
+                    _refs+=("Custom — type repo and ref manually")
+                    local _sel=""
+                    if _sel=$(nexa_pick "Update source (${REPO}): " "${_refs[@]}"); then
+                        case "$_sel" in
+                            *" (branch)") new_ref="${_sel% (branch)}"; _picked=true ;;
+                            *" (tag)")    new_ref="${_sel% (tag)}";    _picked=true ;;
+                        esac
+                    else
+                        echo "  Cancelled."
+                        return 0
+                    fi
+                fi
+            fi
 
-    # Stage the NEW Windows first-setup scripts from the freshly replaced
-    # install, so the user can re-run install-nrpt-autorun.ps1 as
-    # Administrator without downloading anything.
-    _stage_first_setup
+            if [ "$_picked" = false ]; then
+                read -p "  GitHub repo (owner/name, blank = ${REPO}): " new_repo
+                read -p "  Branch or tag (blank = ${BRANCH}): " new_ref
+                [ -z "$new_repo" ] && new_repo="$REPO"
+                [ -z "$new_ref" ] && new_ref="$BRANCH"
+            fi
 
-    # Migrate the projects tree with the freshly installed utils (the
-    # currently loaded copy may predate ensure_projects_tree).
-    if grep -q "ensure_projects_tree" "$INSTALL_DIR/utils/utils.sh" 2>/dev/null; then
-        source "$INSTALL_DIR/utils/utils.sh"
-        ensure_projects_tree || true
-    fi
-    rm -rf "$TEMP_DIR"
-
-    echo -e "\n  ${GREEN}✓ Nova Nexa updated to $latest_version!${NC}"
-    echo -e "  ${YELLOW}Please restart Nova Nexa for changes to take effect.${NC}"
-    echo -e "  (Type 'exit' then run 'nexa' again)\n"
+            _set_config "NEXA_REPO" "$new_repo"
+            _set_config "NEXA_BRANCH" "$new_ref"
+            _install_ref "$new_repo" "$new_ref"
+            ;;
+        *)
+            echo "  Update cancelled."
+            ;;
+    esac
 }
