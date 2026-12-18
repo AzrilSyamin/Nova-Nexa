@@ -11,13 +11,16 @@ show_list() {
 
         clear
         echo -e "${BLUE}============================================================================${NC}"
-        printf "${BLUE}%-20s %-30s %-10s %-10s${NC}\n" "PROJECT" "DOMAIN" "PORT/VER" "TYPE"
+        printf "${BLUE}%-20s %-30s %-10s %-10s %-10s${NC}\n" "PROJECT" "DOMAIN" "CATEGORY" "PORT/VER" "TYPE"
         echo -e "${BLUE}============================================================================${NC}"
 
         for file in /etc/nginx/sites-available/*.conf; do
             [ -e "$file" ] || continue
             local PROJECT=$(basename "$file" .conf | sed 's/.test//' | sed 's/.staging//' | sed 's/.dev//' | sed 's/.study//')
             local DOMAIN=$(grep "server_name" "$file" | head -n 1 | awk '{print $2}' | tr -d ';')
+
+            # Extract CATEGORY from domain: format is <name>.<cat>.test
+            local CATEGORY=$(echo "$DOMAIN" | awk -F. '{print $2}')
 
             if grep -q "proxy_pass" "$file"; then
                 local TYPE="JS"; COLOR=$GREEN
@@ -37,8 +40,10 @@ show_list() {
             # Print DOMAIN column: clickable link whose visible text is the
             # padded domain (30 chars), so subsequent columns align
             printf "${LINK_START}https://${DOMAIN}${ST}${DOMAIN_PADDED}${LINK_END}${ST}"
-            # Print PORT and TYPE columns
-            printf " ${COLOR}%-10s${NC} %-10s\n" "$PORT" "$TYPE"
+            # Print CATEGORY column (10 chars, plain)
+            printf " %-10s " "$CATEGORY"
+            # Print PORT (colored by TYPE) and TYPE columns
+            printf "${COLOR}%-10s${NC} %-10s\n" "$PORT" "$TYPE"
         done
         echo -e "${BLUE}============================================================================${NC}"
         echo -e "Available commands: ${GREEN}new${NC} | ${YELLOW}attach${NC} | ${RED}del${NC} | ${CYAN}settings${NC} | ${WHITE}menu${NC} | help | exit"
