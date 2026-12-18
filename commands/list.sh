@@ -11,7 +11,7 @@ show_list() {
 
         clear
         echo -e "${BLUE}============================================================================${NC}"
-        printf "${BLUE}%-20s %-30s %-10s %-10s${NC}\n" "PROJECT" "DOMAIN" "PORT/VER" "TYPE"
+        printf "${BLUE}%-20s %-15s %-10s %-10s${NC}\n" "PROJECT" "DOMAIN" "PORT/VER" "TYPE"
         echo -e "${BLUE}============================================================================${NC}"
 
         for file in /etc/nginx/sites-available/*.conf; do
@@ -29,15 +29,11 @@ show_list() {
                 local TYPE="Static"; PORT="-"; COLOR=$NC
             fi
 
-            # Print PROJECT column
+            # Print PROJECT column (fixed 20)
             printf "%-20s " "$PROJECT"
-            # Print DOMAIN column: clickable OSC 8 link (visible text = domain only)
+            # Print DOMAIN column: clickable link (no width padding enforced - domain length varies naturally)
             printf "${LINK_START}https://${DOMAIN}${ST}${DOMAIN}${LINK_END}${ST}"
-            # Pad remaining width up to 30 chars outside the link so columns align
-            local pad=$((30 - ${#DOMAIN}))
-            [ $pad -lt 0 ] && pad=0
-            printf "%*s" "$pad" ""
-            # Print PORT and TYPE columns
+            # Print PORT and TYPE columns with fixed widths after the domain
             printf " ${COLOR}%-10s${NC} %-10s\n" "$PORT" "$TYPE"
         done
         echo -e "${BLUE}============================================================================${NC}"
