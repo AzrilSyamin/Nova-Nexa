@@ -10,9 +10,9 @@ show_list() {
         local ST=$'\e\\'
 
         clear
-        echo -e "${BLUE}============================================================================${NC}"
+        echo -e "${BLUE}=================================================================================${NC}"
         printf "${BLUE}%-20s %-30s %-10s %-10s %-10s${NC}\n" "PROJECT" "DOMAIN" "CATEGORY" "PORT/VER" "TYPE"
-        echo -e "${BLUE}============================================================================${NC}"
+        echo -e "${BLUE}=================================================================================${NC}"
 
         for file in /etc/nginx/sites-available/*.conf; do
             [ -e "$file" ] || continue
@@ -39,13 +39,15 @@ show_list() {
             printf "%-20s " "$PROJECT"
             # Print DOMAIN column: clickable link whose visible text is the
             # padded domain (30 chars), so subsequent columns align
-            printf "${LINK_START}https://${DOMAIN}${ST}${DOMAIN_PADDED}${LINK_END}${ST}"
+            # Use %s format specifiers to avoid printf interpreting backslash
+            # escapes in ST when followed by domain text (e.g. \a, \b)
+            printf "%s%s%s%s%s%s" "$LINK_START" "https://$DOMAIN" "$ST" "$DOMAIN_PADDED" "$LINK_END" "$ST"
             # Print CATEGORY column (10 chars, plain)
             printf " %-10s " "$CATEGORY"
             # Print PORT (colored by TYPE) and TYPE columns
             printf "${COLOR}%-10s${NC} %-10s\n" "$PORT" "$TYPE"
         done
-        echo -e "${BLUE}============================================================================${NC}"
+        echo -e "${BLUE}=================================================================================${NC}"
         echo -e "Available commands: ${GREEN}new${NC} | ${YELLOW}attach${NC} | ${RED}del${NC} | ${CYAN}settings${NC} | ${WHITE}menu${NC} | help | exit"
     }
     list_sites
