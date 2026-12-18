@@ -23,14 +23,14 @@ Once installed, the `nexa` command gives you an interactive REPL interface to ma
 | `new` | Create a new project (PHP, Laravel, React, Next.js, Vue, Express, Python, Django, Flask, FastAPI) from scratch. Auto-configures SSL, Nginx, and Windows hosts. |
 | `attach` | Attach an existing folder (e.g., cloned from Git) to Nginx and generate SSL certificates instantly. |
 | `del` | Completely delete a project, including its folder, Nginx config, SSL certs, and hosts entry. |
-| `settings` | Settings hub — pick DNS / NRPT status & refresh, Config, Update, or Uninstall. |
+| `settings` | Settings hub — pick DNS / NRPT, Update, Hosts sync drive, or Uninstall. |
 | `menu` | Command palette — fuzzy-pick a command instead of typing it (fzf). |
 
 > 💡 The project list is shown automatically after every action. No `list` command needed.
 
 ### 3. Utility Commands
 - `phpswitch <version>`: Instantly switch the active PHP version for CLI and Composer (e.g., `phpswitch 8.2`); bare `phpswitch` opens a version picker when fzf is installed.
-- `nexa > settings`: hub for DNS/NRPT status & refresh, Config (Windows Hosts Sync drive, update source), Update, and Uninstall.
+- `nexa > settings`: hub for DNS/NRPT, Update (version / branch / source), Hosts sync drive, and Uninstall. Each concern has exactly one entry point — `dns` and `update` also work as direct commands.
 
 ## ⚙️ Installation
 
@@ -72,7 +72,7 @@ unzip nexa.zip && cd Nova-Nexa-*
 NEXA_REPO=yourname/nova-nexa NEXA_BRANCH=feature/x bash install.sh
 ```
 
-The chosen source is saved to `~/.config/nexa/config.sh`, so the updater keeps following that same branch/tag/fork — it will not silently fall back to `main`. You can retarget it anytime with `nexa > settings → Config → Change update source`, or by editing the config file.
+The chosen source is saved to `~/.config/nexa/config.sh`, so the updater keeps following that same branch/tag/fork — it will not silently fall back to `main`. You can retarget it anytime with `nexa > update → Change source (branch / tag) & install`, or by editing the config file.
 
 ## 💻 Usage
 
@@ -154,7 +154,7 @@ Open **PowerShell as Administrator** and run:
 New-Item -ItemType Directory -Force -Path "C:\wsl-hosts-sync"
 ```
 
-> 💡 **Custom Drive:** You can use any drive (D:, E:, etc.). Use the **same drive letter** when prompted during Nova Nexa installation, or run `nexa > settings → Config` to update it later.
+> 💡 **Custom Drive:** You can use any drive (D:, E:, etc.). Use the **same drive letter** when prompted during Nova Nexa installation, or run `nexa > settings → Hosts sync drive letter` to update it later.
 
 ### Step 2: Create PowerShell Watcher Script
 

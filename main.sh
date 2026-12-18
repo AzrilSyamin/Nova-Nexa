@@ -50,10 +50,12 @@ nexa_help() {
     echo -e "Example: ${GREEN}new${NC} myapp --cat=dev --laravel\n"
     
     echo -e "${YELLOW}Available Commands:${NC}"
-    printf "  ${GREEN}%-10s${NC} %-40s\n" "new" "Create a new site (PHP/Laravel/JS/React/Next/etc)"
+    printf "  ${GREEN}%-10s${NC} %-40s\n" "new" "Create a new site (PHP/Laravel/JS/Python)"
     printf "  ${YELLOW}%-10s${NC} %-40s\n" "attach" "Attach existing project folder to Nginx + SSL"
     printf "  ${RED}%-10s${NC} %-40s\n" "del" "Remove site configuration and SSL"
-    printf "  ${CYAN}%-10s${NC} %-40s\n" "settings" "Settings hub: DNS, Config, Update, Uninstall"
+    printf "  ${CYAN}%-10s${NC} %-40s\n" "settings" "Settings hub: DNS, Update, Hosts sync, Uninstall"
+    printf "  ${CYAN}%-10s${NC} %-40s\n" "dns" "DNS / NRPT status, refresh & setup"
+    printf "  ${CYAN}%-10s${NC} %-40s\n" "update" "Check & apply updates (version / branch)"
     printf "  ${CYAN}%-10s${NC} %-40s\n" "menu" "Command palette (fzf picker, if installed)"
     printf "  ${WHITE}%-10s${NC} %-40s\n" "help" "Show this help menu"
     printf "  ${WHITE}%-10s${NC} %-40s\n" "exit" "Exit Nova Nexa"
@@ -84,7 +86,7 @@ run_menu() {
             "new — Create a new site" \
             "attach — Attach existing project" \
             "del — Delete a site (site picker)" \
-            "settings — DNS, Config, Update, Uninstall" \
+            "settings — DNS, Update, Hosts sync, Uninstall" \
             "help — Show help" \
             "exit — Exit Nova Nexa"); then
         return 0
@@ -105,14 +107,16 @@ run_menu() {
 
 # ── Settings hub (nexa > settings) ───────────────────────────────────
 # System-level commands live one level down so the top-level prompt
-# stays focused on project work (new / attach / del). Picks with fzf
-# when available, numbered fallback otherwise; Esc/Back returns.
+# stays focused on project work (new / attach / del). Each concern has
+# exactly one entry point: DNS stuff lives in run_dns, update stuff in
+# run_update — no duplicated shortcuts. Picks with fzf when available,
+# numbered fallback otherwise; Esc/Back returns without wait_user.
 run_settings() {
     local sel=""
     if ! sel=$(nexa_pick "Settings: " \
-            "DNS / NRPT status & refresh" \
-            "Config — hosts sync drive & update source" \
-            "Update — check and apply updates" \
+            "DNS / NRPT — status, refresh & setup" \
+            "Update — version, branch & source" \
+            "Hosts sync drive letter" \
             "Uninstall Nova Nexa" \
             "Back / Cancel"); then
         return 0
@@ -120,8 +124,8 @@ run_settings() {
 
     case $sel in
         DNS*)       run_dns ;;
-        Config*)    run_config ;;
         Update*)    run_update ;;
+        Hosts*)     run_hosts_sync_dir ;;
         Uninstall*) run_uninstall ;;
         *)          ;;
     esac
@@ -151,11 +155,19 @@ while true; do
             run_delsite "$@"
             wait_user ;;
         settings)
+            # TUI has its own Back/Cancel — no wait_user, so Esc returns
+            # straight to the prompt instead of hitting "Press [Enter]".
             run_settings
-            wait_user ;;
+            ;;
+        dns)
+            run_dns
+            ;;
+        update)
+            run_update
+            ;;
         menu)
             run_menu
-            wait_user ;;
+            ;;
         help | -h | --help)
             nexa_help
             # Add a small pause so user can read before screen clears

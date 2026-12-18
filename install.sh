@@ -54,16 +54,28 @@ echo -e "${GREEN}Source : ${NEXA_REPO} @ ${NEXA_BRANCH}${NC}"
 [ "$NEXA_BRANCH" != "main" ] && echo -e "${YELLOW}Note   : installing from a non-default branch.${NC}"
 
 # 1. Basic Dependency Check for Installer
-#    fzf powers the interactive pickers (nexa > menu, del, new, phpswitch).
-#    It is optional at runtime — without it the CLI falls back to numbered
-#    prompts — so a failed install here is not fatal.
+#    curl + unzip are REQUIRED (installer downloads and extracts the repo).
+#    fzf is OPTIONAL — it powers the interactive pickers (nexa > menu, del,
+#    new, phpswitch). Without it every picker falls back to the classic
+#    numbered/text prompt, so we install it if missing but never fail the
+#    whole installation over it.
 echo -e "${GREEN}Checking for installer dependencies...${NC}"
-for cmd in curl unzip fzf; do
+for cmd in curl unzip; do
     if ! command -v $cmd &> /dev/null; then
-        echo -e "${RED}Error: '$cmd' is not installed. Installing it now...${NC}"
+        echo -e "${YELLOW}'$cmd' is not installed. Installing it now...${NC}"
         sudo apt update && sudo apt install -y $cmd
     fi
 done
+
+if ! command -v fzf &> /dev/null; then
+    echo -e "${YELLOW}fzf (optional, for interactive pickers) not found — installing...${NC}"
+    if sudo apt install -y fzf; then
+        echo -e "${GREEN}✓ fzf installed — interactive pickers enabled.${NC}"
+    else
+        echo -e "${YELLOW}⚠ fzf could not be installed — continuing without it.${NC}"
+        echo -e "${YELLOW}  All commands still work with the numbered/text fallback prompts.${NC}"
+    fi
+fi
 
 # --- Initial Connectivity Check ---
 echo -e "${GREEN}Checking internet connection...${NC}"
