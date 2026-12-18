@@ -16,7 +16,7 @@ fi
 
 # Define the base directory where other scripts live
 BASE_DIR="/opt/nexa"
-NEXA_VERSION="v1.1.0"
+NEXA_VERSION="v2.2.2"
 
 # Import (Source) the functions from other files
 source "$BASE_DIR/commands/list.sh"
