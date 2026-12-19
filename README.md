@@ -25,8 +25,10 @@ Once installed, the `nexa` command gives you an interactive REPL interface to ma
 | `del` | Completely delete a project, including its folder, Nginx config, SSL certs, and hosts entry. |
 | `settings` | Settings hub — pick DNS / NRPT, Update, Hosts sync drive, or Uninstall. |
 | `menu` | Command palette — fuzzy-pick a command instead of typing it (fzf). |
+| `list` | Refresh the project list (home screen). |
+| `clear` | Clear the screen and redraw the home screen. |
 
-> 💡 The project list is shown automatically after every action. No `list` command needed.
+> 💡 The project list (home screen) is redrawn automatically after state-changing actions (`new`, `attach`, `del`). Info commands (`help`, `dns`, `update`) keep their output on screen instead of wiping it — use `list` or `clear` to bring the home screen back.
 
 ### 3. Utility Commands
 - `phpswitch <version>`: Instantly switch the active PHP version for CLI and Composer (e.g., `phpswitch 8.2`); bare `phpswitch` opens a version picker when fzf is installed.

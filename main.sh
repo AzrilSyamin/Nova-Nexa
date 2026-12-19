@@ -57,6 +57,8 @@ nexa_help() {
     printf "  ${CYAN}%-10s${NC} %-40s\n" "dns" "DNS / NRPT status, refresh & setup"
     printf "  ${CYAN}%-10s${NC} %-40s\n" "update" "Check & apply updates (version / branch)"
     printf "  ${CYAN}%-10s${NC} %-40s\n" "menu" "Command palette (fzf picker, if installed)"
+    printf "  ${WHITE}%-10s${NC} %-40s\n" "list" "Refresh the project list (home screen)"
+    printf "  ${WHITE}%-10s${NC} %-40s\n" "clear" "Clear screen and redraw the home screen"
     printf "  ${WHITE}%-10s${NC} %-40s\n" "help" "Show this help menu"
     printf "  ${WHITE}%-10s${NC} %-40s\n" "exit" "Exit Nova Nexa"
 
@@ -87,6 +89,7 @@ run_menu() {
             "attach — Attach existing project" \
             "del — Delete a site (site picker)" \
             "settings — DNS, Update, Hosts sync, Uninstall" \
+            "list — Refresh project list" \
             "help — Show help" \
             "exit — Exit Nova Nexa"); then
         return 0
@@ -100,6 +103,7 @@ run_menu() {
         attach*)   run_attachsite ;;   # no args: project/category/settings TUI
         del*)      run_delsite ;;
         settings*) run_settings ;;
+        list*)     NEED_LIST=1 ;;       # redraw handled by main loop
         help*)     nexa_help ;;
         exit*)     echo "Goodbye!"; exit 0 ;;
     esac
@@ -132,11 +136,20 @@ run_settings() {
 }
 
 # Main Loop
+# Smart clear: the project list (home screen) is redrawn only when state
+# may have changed (new/attach/del/list/clear) — info commands (help, dns,
+# update, settings) keep their output on screen instead of wiping it on
+# the next Enter. wait_user is therefore only needed for the state-changing
+# commands, right before the redraw.
+NEED_LIST=1
 while true; do
-    show_list  # Function from list.sh
-    
+    if [ "$NEED_LIST" = 1 ]; then
+        show_list  # Function from list.sh
+    fi
+    NEED_LIST=0
+
     read -e -p "nexa > " input
- 
+
     # If input is not empty, save it to session history
     [[ -n "$input" ]] && history -s -- "$input"
 
@@ -147,44 +160,53 @@ while true; do
     case $COMMAND in
         new)
             run_newsite "$@"
-            wait_user ;;
+            wait_user
+            NEED_LIST=1 ;;
         attach)
             run_attachsite "$@"
-            wait_user ;;
+            wait_user
+            NEED_LIST=1 ;;
         del)
             run_delsite "$@"
-            wait_user ;;
+            wait_user
+            NEED_LIST=1 ;;
+        list)
+            # Explicit refresh of the home screen
+            NEED_LIST=1 ;;
+        clear)
+            clear
+            NEED_LIST=1 ;;
         settings)
             # TUI has its own Back/Cancel — no wait_user, so Esc returns
-            # straight to the prompt instead of hitting "Press [Enter]".
+            # straight to the prompt. Menu-driven work may change state,
+            # so the home screen is redrawn afterwards.
             run_settings
-            ;;
+            NEED_LIST=1 ;;
         dns)
+            # Informational — output stays on screen
             run_dns
             ;;
         update)
+            # Informational screen; a successful install execs a restart
             run_update
             ;;
         menu)
             run_menu
-            ;;
+            NEED_LIST=1 ;;
         help | -h | --help)
             nexa_help
-            # Add a small pause so user can read before screen clears
-            read -p "Press Enter to continue..."
             ;;
         exit | quit | q)
             echo "Goodbye!"
             break
             ;;
         "")
-            # Handle empty Enter key (do nothing)
+            # Handle empty Enter key (do nothing, keep screen as-is)
             ;;
         *)
             # This handles any undefined commands
             echo -e "${RED}Unknown command: '$COMMAND'${NC}"
             nexa_help
-            read -p "Press Enter to continue..."
             ;;
     esac
 done
