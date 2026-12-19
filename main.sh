@@ -74,11 +74,6 @@ nexa_help() {
     echo -e "${BLUE}══════════════════════════════════════════════════════════════${NC}\n"
 }
 
-wait_user() {
-    echo -e "\n${BLUE}-------------------------------------------${NC}"
-    read -p "Press [Enter] to continue..."
-}
-
 # ── Command palette (nexa > menu) ────────────────────────────────────
 # Fuzzy-pick a command instead of typing it. Uses fzf when available,
 # numbered-list fallback otherwise (see nexa_pick in utils/utils.sh).
@@ -136,11 +131,10 @@ run_settings() {
 }
 
 # Main Loop
-# Smart clear: the project list (home screen) is redrawn only when state
-# may have changed (new/attach/del/list/clear) — info commands (help, dns,
-# update, settings) keep their output on screen instead of wiping it on
-# the next Enter. wait_user is therefore only needed for the state-changing
-# commands, right before the redraw.
+# Smart clear: the project list (home screen) is only redrawn on demand
+# (list/clear) — never automatically. Command output (start instructions
+# after new/attach, del summaries, help text) stays on screen until the
+# user explicitly refreshes, so nothing vanishes before it is read.
 NEED_LIST=1
 while true; do
     if [ "$NEED_LIST" = 1 ]; then
@@ -159,17 +153,13 @@ while true; do
 
     case $COMMAND in
         new)
-            run_newsite "$@"
-            wait_user
-            NEED_LIST=1 ;;
+            # Output (start instructions, URL, etc.) stays on screen — the
+            # user reads it and runs 'list'/'clear' when ready for home.
+            run_newsite "$@" ;;
         attach)
-            run_attachsite "$@"
-            wait_user
-            NEED_LIST=1 ;;
+            run_attachsite "$@" ;;
         del)
-            run_delsite "$@"
-            wait_user
-            NEED_LIST=1 ;;
+            run_delsite "$@" ;;
         list)
             # Explicit refresh of the home screen
             NEED_LIST=1 ;;
@@ -178,10 +168,9 @@ while true; do
             NEED_LIST=1 ;;
         settings)
             # TUI has its own Back/Cancel — no wait_user, so Esc returns
-            # straight to the prompt. Menu-driven work may change state,
-            # so the home screen is redrawn afterwards.
-            run_settings
-            NEED_LIST=1 ;;
+            # straight to the prompt. Output stays visible; use list/clear
+            # to bring the home screen back.
+            run_settings ;;
         dns)
             # Informational — output stays on screen
             run_dns
@@ -191,8 +180,9 @@ while true; do
             run_update
             ;;
         menu)
-            run_menu
-            NEED_LIST=1 ;;
+            # Commands launched from the palette keep their output on
+            # screen (e.g. start instructions after new/attach).
+            run_menu ;;
         help | -h | --help)
             nexa_help
             ;;
