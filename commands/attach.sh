@@ -15,6 +15,9 @@ run_attachsite() {
     #    --php=7.4|8.1|8.2|8.3|8.4   PHP version (default: 8.2)
     #    --js                          JS project (reverse proxy mode)
     #    --python                      Python project (reverse proxy mode)
+    #    --django | --flask | --fastapi Python framework (implies --python;
+    #                                  sets the matching default port and
+    #                                  start instructions)
     #    --port=XXXX                   Dev server port (default: 3000, Vite: 5173, Python: 8000)
     #    --wildcard                    Wildcard SSL cert + server_name (*.domain)
     #    --no-ssl                      Plain HTTP only (port 80, no cert).
@@ -47,6 +50,9 @@ if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--php=8.2" "Specify PHP version (default: 8.2)"
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--js" "JS project (uses reverse proxy instead of PHP-FPM)"
         printf "  ${MAGENTA}%-15s${NC} %-40s\n" "--python" "Python project (reverse proxy mode, port 8000)"
+        printf "  ${MAGENTA}%-15s${NC} %-40s\n" "--django" "Django project (implies --python, port 8000)"
+        printf "  ${MAGENTA}%-15s${NC} %-40s\n" "--flask" "Flask project (implies --python, port 5000)"
+        printf "  ${MAGENTA}%-15s${NC} %-40s\n" "--fastapi" "FastAPI project (implies --python, port 8000)"
         printf "  ${WHITE}%-15s${NC} %-40s\n" "--port=XXXX" "Dev server port (default: 3000, Vite: 5173, Python: 8000)"
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--wildcard" "Wildcard SSL cert + server_name (*.domain)"
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--no-ssl" "Plain HTTP only (port 80, no cert). Default: both"
@@ -57,6 +63,7 @@ if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
         echo -e "  nexa > ${YELLOW}attach myapp --cat=dev --js --port=5173${NC}"
         echo -e "  nexa > ${YELLOW}attach myapp --cat=stag --js --port=3000${NC}"
         echo -e "  nexa > ${YELLOW}attach myapp --cat=dev --python${NC}"
+        echo -e "  nexa > ${YELLOW}attach myapp --cat=dev --django${NC}"
         echo -e "  nexa > ${YELLOW}attach myapp --cat=dev --wildcard${NC}"
         echo -e "${BLUE}══════════════════════════════════════════════════════════════${NC}\n"
     return 0
@@ -118,6 +125,7 @@ fi
     local PHP_VERSION="8.2"
     local IS_JS=false
     local IS_PY=false
+    local PY_FRAMEWORK=""
     local DEV_PORT="3000"
     local WILDCARD=false
     local USE_SSL=true
@@ -131,6 +139,9 @@ fi
             --php=*)      PHP_VERSION="${arg#*=}"; PHP_SET=true ;;
             --js)         IS_JS=true; JS_SET=true ;;
             --python)     IS_PY=true ;;
+            --django)     IS_PY=true; PY_FRAMEWORK="django" ;;
+            --flask)      IS_PY=true; PY_FRAMEWORK="flask" ;;
+            --fastapi)    IS_PY=true; PY_FRAMEWORK="fastapi" ;;
             --port=*)     DEV_PORT="${arg#*=}"; PORT_SET=true ;;
             --wildcard)   WILDCARD=true; WILDCARD_SET=true ;;
             --no-ssl)     USE_SSL=false ;;
@@ -178,6 +189,18 @@ fi
             fi
         fi
 
+        # Python framework (port default + start instructions differ)
+        if [ "$IS_PY" = true ] && [ -z "$PY_FRAMEWORK" ]; then
+            if _opt=$(nexa_pick "Python framework: " "Django" "Flask" "FastAPI" "Vanilla Python"); then
+                case $_opt in
+                    Django*)  PY_FRAMEWORK="django" ;;
+                    Flask*)   PY_FRAMEWORK="flask" ;;
+                    FastAPI*) PY_FRAMEWORK="fastapi" ;;
+                    *)        PY_FRAMEWORK="python" ;;
+                esac
+            fi
+        fi
+
         if [ "$IS_JS" = true ]; then
             if [ "$PORT_SET" = false ]; then
                 if _opt=$(nexa_pick "Dev server port: " "3000 — default" "5173 — Vite default" "Custom — type a port"); then
@@ -194,7 +217,22 @@ fi
             fi
         elif [ "$IS_PY" = true ]; then
             if [ "$PORT_SET" = false ]; then
-                DEV_PORT=8000
+                # Framework-aware default: Flask listens on 5000,
+                # Django/FastAPI/vanilla on 8000.
+                local _py_default=8000
+                [ "$PY_FRAMEWORK" = "flask" ] && _py_default=5000
+                if _opt=$(nexa_pick "Dev server port: " "${_py_default} — default" "Custom — type a port"); then
+                    case $_opt in
+                        "Custom"*)
+                            local _custom_port=""
+                            read -p "Port: " _custom_port
+                            [[ "$_custom_port" =~ ^[0-9]+$ ]] && DEV_PORT="$_custom_port" || DEV_PORT=$_py_default
+                            ;;
+                        *) DEV_PORT=$_py_default ;;
+                    esac
+                else
+                    DEV_PORT=$_py_default
+                fi
             fi
         elif [ "$PHP_SET" = false ]; then
             if _opt=$(nexa_pick "PHP version: " "8.2 — default" "8.3" "8.4" "8.1" "7.4"); then
@@ -207,6 +245,12 @@ fi
                 case $_opt in "Yes"*) WILDCARD=true ;; esac
             fi
         fi
+    fi
+
+    # Non-interactive fallback: Python without an explicit port gets the
+    # framework-aware default instead of the JS-oriented 3000.
+    if [ "$IS_PY" = true ] && [ "$PORT_SET" = false ] && [ "$DEV_PORT" = "3000" ]; then
+        if [ "$PY_FRAMEWORK" = "flask" ]; then DEV_PORT=5000; else DEV_PORT=8000; fi
     fi
 
     # ── Resolve paths & domain ────────────────────────────────────
@@ -257,7 +301,7 @@ fi
     if [ "$IS_JS" = true ]; then
         echo "  Mode      : JS (reverse proxy → localhost:$DEV_PORT)"
     elif [ "$IS_PY" = true ]; then
-        echo "  Mode      : Python (reverse proxy → localhost:$DEV_PORT)"
+        echo "  Mode      : Python${PY_FRAMEWORK:+ ($PY_FRAMEWORK)} (reverse proxy → localhost:$DEV_PORT)"
     elif [ "$IS_LARAVEL" = true ]; then
         echo "  Mode      : Laravel (PHP $PHP_VERSION)"
         echo "  Web root  : $WEB_ROOT"
@@ -347,10 +391,21 @@ fi
         echo "  ⚡ Start your dev server FIRST, on port ${DEV_PORT}:"
         echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
         echo "     source .venv/bin/activate"
-        echo "     python manage.py runserver 0.0.0.0:${DEV_PORT}     # Django"
-        echo "     flask run --host=0.0.0.0 --port ${DEV_PORT}       # Flask"
-        echo "     uvicorn main:app --host 0.0.0.0 --port ${DEV_PORT} # FastAPI"
-        echo "     python main.py                                     # Vanilla Python"
+        case $PY_FRAMEWORK in
+            django)
+                echo "     python manage.py runserver 0.0.0.0:${DEV_PORT}" ;;
+            flask)
+                echo "     flask run --host=0.0.0.0 --port ${DEV_PORT}" ;;
+            fastapi)
+                echo "     uvicorn main:app --host 0.0.0.0 --port ${DEV_PORT}" ;;
+            python)
+                echo "     python main.py" ;;
+            *)
+                echo "     python manage.py runserver 0.0.0.0:${DEV_PORT}     # Django"
+                echo "     flask run --host=0.0.0.0 --port ${DEV_PORT}       # Flask"
+                echo "     uvicorn main:app --host 0.0.0.0 --port ${DEV_PORT} # FastAPI"
+                echo "     python main.py                                     # Vanilla Python" ;;
+        esac
         echo ""
         echo -e "  ${YELLOW}⚠ PORT MUST MATCH: your dev server must listen on port ${DEV_PORT}.${NC}"
         echo -e "  ${YELLOW}  Nginx proxies to 127.0.0.1:${DEV_PORT} — a different port = 502 Bad Gateway.${NC}"
