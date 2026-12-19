@@ -63,7 +63,7 @@ run_newsite() {
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--vue" "Vue + Vite     (port 5173)"
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--nuxt" "Nuxt.js        (port 3000)"
         printf "  ${CYAN}%-15s${NC} %-40s\n" "--express" "Express.js     (port 3000)"
-        printf "  ${MAGENTA}%-15s${NC} %-40s\n" "--python" "Python (vanilla/Django/Flask/FastAPI) (port 8000)"
+        printf "  ${MAGENTA}%-15s${NC} %-40s\n" "--python" "Python (vanilla/Django/Flask/FastAPI) (port 8000, Flask 5000)"
         printf "  ${MAGENTA}%-15s${NC} %-40s\n" "--django" "Django project"
         printf "  ${MAGENTA}%-15s${NC} %-40s\n" "--flask" "Flask project"
         printf "  ${MAGENTA}%-15s${NC} %-40s\n" "--fastapi" "FastAPI project"
@@ -179,7 +179,7 @@ run_newsite() {
                 "express — Express.js (3000)" \
                 "python — Vanilla Python (8000)" \
                 "django — Django (8000)" \
-                "flask — Flask (8000)" \
+                "flask — Flask (5000)" \
                 "fastapi — FastAPI (8000)"); then
             case $_type in
                 "laravel11"*) LARAVEL=true; LARAVEL_VERSION="11" ;;
@@ -223,6 +223,26 @@ run_newsite() {
         fi
     fi
 
+    # Python port picker (same idea as JS above): useful when running two
+    # projects at once and the default port is already taken.
+    if [ -n "$PY_FRAMEWORK" ] && [ -z "$DEV_PORT" ] && [ -t 0 ]; then
+        local _pyport=8000
+        [ "$PY_FRAMEWORK" = "flask" ] && _pyport=5000
+        local _pypopt=""
+        if _pypopt=$(nexa_pick "Dev server port: " \
+                "${_pyport} — default" \
+                "Custom — type a port"); then
+            case $_pypopt in
+                "Custom"*)
+                    local _pycport=""
+                    read -p "Port: " _pycport
+                    [[ "$_pycport" =~ ^[0-9]+$ ]] && DEV_PORT="$_pycport"
+                    ;;
+                *) DEV_PORT="$_pyport" ;;
+            esac
+        fi
+    fi
+
     # ── Ensure projects tree (/var/www/projects + ~/projects link) ────
     if ! ensure_projects_tree; then
         return 1
@@ -241,7 +261,7 @@ run_newsite() {
         esac
     fi
     if [ -n "$PY_FRAMEWORK" ] && [ -z "$DEV_PORT" ]; then
-        DEV_PORT=8000
+        [ "$PY_FRAMEWORK" = "flask" ] && DEV_PORT=5000 || DEV_PORT=8000
     fi
 
     # ── Check project doesn't already exist ──────────────────────
@@ -385,7 +405,7 @@ EXPRESSEOF
                     echo "Error: Failed to install Flask"
                     return 1
                 fi
-                cat > app.py << 'FLASKEOF'
+                cat > app.py << FLASKEOF
 from flask import Flask
 app = Flask(__name__)
 
@@ -394,7 +414,7 @@ def hello():
     return {'message': 'Flask server is running!'}
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=8000)
+    app.run(host='0.0.0.0', port=${DEV_PORT})
 FLASKEOF
                 echo "flask" > requirements.txt
                 ;;
@@ -416,7 +436,7 @@ FASTAPIEOF
                 echo -e "fastapi\nuvicorn" > requirements.txt
                 ;;
             python|*)
-                cat > main.py << 'PYEOF'
+                cat > main.py << PYEOF
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import json
 
@@ -427,7 +447,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(json.dumps({'message': 'Python server is running!'}).encode())
 
-HTTPServer(('0.0.0.0', 8000), Handler).serve_forever()
+HTTPServer(('0.0.0.0', ${DEV_PORT}), Handler).serve_forever()
 PYEOF
                 ;;
         esac
@@ -441,7 +461,9 @@ PYEOF
         cd "$PROJECTS_BASE/$CATEGORY"
 
         local WEB_ROOT="$PROJECT_DIR"
-        local DEV_PORT=8000
+        # Keep the port resolved earlier (--port / picker / default) so the
+        # scaffolded app, nginx proxy and instructions all agree.
+        [ -z "$DEV_PORT" ] && { [ "$PY_FRAMEWORK" = "flask" ] && DEV_PORT=5000 || DEV_PORT=8000; }
 
     elif [ "$LARAVEL" = true ]; then
 
