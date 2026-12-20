@@ -326,6 +326,7 @@ fi
     # ══════════════════════════════════════════
     #  GENERATE SSL CERTIFICATE
     # ══════════════════════════════════════════
+    mkdir -p "$CERTS_DIR"
     cd "$CERTS_DIR"
     if [ "$USE_SSL" = true ]; then
         if [ "$WILDCARD" = true ]; then

@@ -1,0 +1,79 @@
+[H[2J[3J[1;34m=================================================================================[0m
+[1;34mPROJECT              DOMAIN                         CATEGORY   PORT/VER   TYPE      [0m
+[1;34m=================================================================================[0m
+Class-Attendanceing  ]8;;https://Class-Attendance.staging.test\Class-Attendance.staging.test ]8;;\ staging    [1;33m8.2       [0m PHP       
+aaa                  ]8;;https://aaa.dev.test\aaa.dev.test                  ]8;;\ dev        [0;32m3000      [0m JS        
+api-cifpecing        ]8;;https://api-cifpec.staging.test\api-cifpec.staging.test       ]8;;\ staging    [0;32m3000      [0m JS        
+bbh-cashiering       ]8;;https://bbh-cashier.staging.test\bbh-cashier.staging.test      ]8;;\ staging    [1;33m8.4       [0m PHP       
+bioprofile           ]8;;https://bioprofile.dev.test\bioprofile.dev.test           ]8;;\ dev        [1;33m8.4       [0m PHP       
+bootstrap            ]8;;https://bootstrap.study.test\bootstrap.study.test          ]8;;\ study      [1;33m8.4       [0m PHP       
+lawyer               ]8;;https://lawyer.dev.test\lawyer.dev.test               ]8;;\ dev        [1;33m8.2       [0m PHP       
+pcshop-possystem     ]8;;https://pcshop-possystem.dev.test\pcshop-possystem.dev.test     ]8;;\ dev        [1;33m8.4       [0m PHP       
+personaling          ]8;;https://personal.staging.test\personal.staging.test         ]8;;\ staging    [1;33m8.4       [0m PHP       
+static-lawyer        ]8;;https://static-lawyer.dev.test\static-lawyer.dev.test        ]8;;\ dev        [1;33m8.2       [0m PHP       
+[1;34m=================================================================================[0m
+Available commands: [0;32mnew[0m | [1;33mattach[0m | [0;31mdel[0m | [0;36msettings[0m | [1;37mmenu[0m | help | exit
+[H[2J[3J[1;34m=================================================================================[0m
+[1;34mPROJECT              DOMAIN                         CATEGORY   PORT/VER   TYPE      [0m
+[1;34m=================================================================================[0m
+Class-Attendanceing  ]8;;https://Class-Attendance.staging.test\Class-Attendance.staging.test ]8;;\ staging    [1;33m8.2       [0m PHP       
+aaa                  ]8;;https://aaa.dev.test\aaa.dev.test                  ]8;;\ dev        [0;32m3000      [0m JS        
+api-cifpecing        ]8;;https://api-cifpec.staging.test\api-cifpec.staging.test       ]8;;\ staging    [0;32m3000      [0m JS        
+bbh-cashiering       ]8;;https://bbh-cashier.staging.test\bbh-cashier.staging.test      ]8;;\ staging    [1;33m8.4       [0m PHP       
+bioprofile           ]8;;https://bioprofile.dev.test\bioprofile.dev.test           ]8;;\ dev        [1;33m8.4       [0m PHP       
+bootstrap            ]8;;https://bootstrap.study.test\bootstrap.study.test          ]8;;\ study      [1;33m8.4       [0m PHP       
+lawyer               ]8;;https://lawyer.dev.test\lawyer.dev.test               ]8;;\ dev        [1;33m8.2       [0m PHP       
+pcshop-possystem     ]8;;https://pcshop-possystem.dev.test\pcshop-possystem.dev.test     ]8;;\ dev        [1;33m8.4       [0m PHP       
+personaling          ]8;;https://personal.staging.test\personal.staging.test         ]8;;\ staging    [1;33m8.4       [0m PHP       
+static-lawyer        ]8;;https://static-lawyer.dev.test\static-lawyer.dev.test        ]8;;\ dev        [1;33m8.2       [0m PHP       
+[1;34m=================================================================================[0m
+Available commands: [0;32mnew[0m | [1;33mattach[0m | [0;31mdel[0m | [0;36msettings[0m | [1;37mmenu[0m | help | exit
+[H[2J[3J[1;34m=================================================================================[0m
+[1;34mPROJECT              DOMAIN                         CATEGORY   PORT/VER   TYPE      [0m
+[1;34m=================================================================================[0m
+Class-Attendanceing  ]8;;https://Class-Attendance.staging.test\Class-Attendance.staging.test ]8;;\ staging    [1;33m8.2       [0m PHP       
+aaa                  ]8;;https://aaa.dev.test\aaa.dev.test                  ]8;;\ dev        [0;32m3000      [0m JS        
+api-cifpecing        ]8;;https://api-cifpec.staging.test\api-cifpec.staging.test       ]8;;\ staging    [0;32m3000      [0m JS        
+bbh-cashiering       ]8;;https://bbh-cashier.staging.test\bbh-cashier.staging.test      ]8;;\ staging    [1;33m8.4       [0m PHP       
+bioprofile           ]8;;https://bioprofile.dev.test\bioprofile.dev.test           ]8;;\ dev        [1;33m8.4       [0m PHP       
+bootstrap            ]8;;https://bootstrap.study.test\bootstrap.study.test          ]8;;\ study      [1;33m8.4       [0m PHP       
+lawyer               ]8;;https://lawyer.dev.test\lawyer.dev.test               ]8;;\ dev        [1;33m8.2       [0m PHP       
+pcshop-possystem     ]8;;https://pcshop-possystem.dev.test\pcshop-possystem.dev.test     ]8;;\ dev        [1;33m8.4       [0m PHP       
+personaling          ]8;;https://personal.staging.test\personal.staging.test         ]8;;\ staging    [1;33m8.4       [0m PHP       
+static-lawyer        ]8;;https://static-lawyer.dev.test\static-lawyer.dev.test        ]8;;\ dev        [1;33m8.2       [0m PHP       
+[1;34m=================================================================================[0m
+Available commands: [0;32mnew[0m | [1;33mattach[0m | [0;31mdel[0m | [0;36msettings[0m | [1;37mmenu[0m | help | exit
+[0;31mUnknown command: 'ls'[0m
+
+[1;34m══════════════════════════════════════════════════════════════[0m
+[1;34m             NOVA NEXA - WSL2 Development Tool             [0m
+[1;34m══════════════════════════════════════════════════════════════[0m
+
+Usage: [0;32m<command>[0m [options]
+Example: [0;32mnew[0m myapp --cat=dev --laravel
+
+[1;33mAvailable Commands:[0m
+  [0;32mnew       [0m Create a new site (PHP/Laravel/JS/Python)
+  [1;33mattach    [0m Attach existing project folder to Nginx + SSL
+  [0;31mdel       [0m Remove site configuration and SSL       
+  [0;36msettings  [0m Settings hub: DNS, Update, Hosts sync, Uninstall
+  [0;36mdns       [0m DNS / NRPT status, refresh & setup      
+  [0;36mupdate    [0m Check & apply updates (version / branch)
+  [0;36mmenu      [0m Command palette (fzf picker, if installed)
+  [1;37mlist      [0m Refresh the project list (home screen)  
+  [1;37mclear     [0m Clear screen and redraw the home screen 
+  [1;37mhelp      [0m Show this help menu                     
+  [1;37mexit      [0m Exit Nova Nexa                          
+
+[1;33mProject Categories:[0m
+  Nova Nexa organizes projects into three categories:
+  - [0;32mdev[0m     : Active development / real projects
+  - [1;33mstag[0m      : Testing / pre-production
+  - [1;34mstudy[0m   : Learning, experiments & scratchpads
+
+[0;36mTips:[0m
+  - Run [0;32m<command> --help[0m for detailed options of any command.
+  - Example: [0;32mnew --help[0m or [1;33mattach --help[0m
+[1;34m══════════════════════════════════════════════════════════════[0m
+
+Goodbye!

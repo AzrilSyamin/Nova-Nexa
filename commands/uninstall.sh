@@ -63,12 +63,15 @@ run_uninstall() {
         fi
     fi
 
-    # 5. Remove NRPT auto-refresh hook from .bashrc (idempotent, marker-based)
-    if grep -q "Nova Nexa NRPT hook >>>" ~/.bashrc 2>/dev/null; then
-        echo -n "  Removing NRPT hook from .bashrc...  "
-        sed -i '/# >>> Nova Nexa NRPT hook >>>/,/# <<< Nova Nexa NRPT hook <<</d' ~/.bashrc
-        echo -e "${GREEN}✓${NC}"
-    fi
+    # 5. Remove NRPT auto-refresh hook from shell rc files (idempotent, marker-based)
+    for _rc in ~/.bashrc ~/.zshrc; do
+        [ -f "$_rc" ] || continue
+        if grep -q "Nova Nexa NRPT hook >>>" "$_rc" 2>/dev/null; then
+            echo -n "  Removing NRPT hook from ${_rc/#$HOME/~}...  "
+            sed -i '/# >>> Nova Nexa NRPT hook >>>/,/# <<< Nova Nexa NRPT hook <<</d' "$_rc"
+            echo -e "${GREEN}✓${NC}"
+        fi
+    done
 
     echo -e "\n  ${GREEN}✓ Nova Nexa has been uninstalled.${NC}"
     echo -e "  Goodbye! To reinstall, download the zip from GitHub (see README), unzip, and run bash install.sh."

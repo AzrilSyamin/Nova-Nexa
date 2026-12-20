@@ -37,7 +37,7 @@ NEXA_REPO="${NEXA_REPO:-azrilsyamin/nova-nexa}"
 NEXA_BRANCH="${NEXA_BRANCH:-main}"
 # Version tags (v1.0.0, v2.1.3-rc1) live under refs/tags, everything else
 # is treated as a branch (refs/heads). This lets users pin to a tag too:
-#   NEXA_BRANCH=v2.2.2 bash install.sh
+#   NEXA_BRANCH=v2.8.2 bash install.sh
 # Branch names containing "/" (e.g. feature/x) are URL-encoded so the
 # GitHub archive endpoint resolves correctly.
 if [[ "$NEXA_BRANCH" =~ ^v[0-9] ]]; then
@@ -116,7 +116,7 @@ if [[ "$confirm_setup" =~ ^[Yy]$ ]]; then
     done
     
     # If we were in temp dir, go back
-    if [ -n "$TEMP_SETUP" ]; then
+    if [ -n "${TEMP_SETUP:-}" ] && [ -d "$TEMP_SETUP" ]; then
         cd - > /dev/null || exit
         rm -rf "$TEMP_SETUP"
     fi
@@ -187,7 +187,7 @@ if [ ! -f "$CONFIG_FILE" ]; then
 
     cat > "$CONFIG_FILE" << EOF
 # Nova Nexa Configuration File
-# Edit this file or run 'nexa > settings → Config' to change settings.
+# Edit this file or run 'nexa > settings → Hosts sync drive letter' to change settings.
 
 # Path to the WSL Hosts Sync folder (Windows-side bridge)
 NEXA_HOSTS_SYNC_DIR="/mnt/${drive_lower}/wsl-hosts-sync"
@@ -291,13 +291,18 @@ if [[ "$confirm_setup" =~ ^[Yy]$ ]]; then
     [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 fi
 
-# 8. NRPT auto-refresh hook for bashrc (always — does not depend on full setup)
+# 8. NRPT auto-refresh hook for the user's shell rc (always — does not
+#    depend on full setup)
 #    Triggers a Windows NRPT refresh whenever the WSL IP changes (e.g. after
 #    `wsl --shutdown`) without auto-starting WSL on Windows boot. Reads the
-#    nexa > settings → Config so it honours a custom Windows drive letter. The block is
-#    wrapped in begin/end markers so uninstall can remove it safely.
-if ! grep -q "Nova Nexa NRPT hook >>>" ~/.bashrc; then
-    cat >> ~/.bashrc << 'NRPT_HOOK'
+#    nexa > settings → Hosts sync drive config so it honours a custom Windows
+#    drive letter. The block is wrapped in begin/end markers so uninstall can
+#    remove it safely. Written to .bashrc always, and to .zshrc too when the
+#    user has one (the hook is POSIX-compatible).
+_nexa_install_nrpt_hook() {
+    local rc="$1"
+    grep -q "Nova Nexa NRPT hook >>>" "$rc" 2>/dev/null && return 0
+    cat >> "$rc" << 'NRPT_HOOK'
 
 # >>> Nova Nexa NRPT hook >>> -----------------------------------------------
 # Refresh Windows NRPT rules when WSL IP changes (see windows/ in the repo).
@@ -315,8 +320,11 @@ if [ -d "$_nx_dir" ]; then
 fi
 # <<< Nova Nexa NRPT hook <<< ------------------------------------------------
 NRPT_HOOK
-    echo -e "${GREEN}✓ NRPT auto-refresh hook added to .bashrc${NC}"
-fi
+    echo -e "${GREEN}✓ NRPT auto-refresh hook added to ${rc/#$HOME/~}${NC}"
+}
+
+_nexa_install_nrpt_hook ~/.bashrc
+[ -f ~/.zshrc ] && _nexa_install_nrpt_hook ~/.zshrc
 
 echo -e "\n${BLUE}══════════════════════════════════════════════════════════════${NC}"
 echo -e "${GREEN}          ✓ NOVA NEXA INSTALLATION COMPLETE!                  ${NC}"

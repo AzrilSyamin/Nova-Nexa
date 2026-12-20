@@ -16,7 +16,7 @@ fi
 
 # Define the base directory where other scripts live
 BASE_DIR="/opt/nexa"
-NEXA_VERSION="v2.2.2"
+NEXA_VERSION="v2.8.2"
 
 # Import (Source) the functions from other files
 source "$BASE_DIR/commands/list.sh"
@@ -65,7 +65,7 @@ nexa_help() {
     echo -e "\n${YELLOW}Project Categories:${NC}"
     echo -e "  Nova Nexa organizes projects into three categories:"
     echo -e "  - ${GREEN}dev${NC}     : Active development / real projects"
-    echo -e "  - ${YELLOW}stag${NC}      : Testing / pre-production"
+    echo -e "  - ${YELLOW}stag${NC}    : Testing / pre-production"
     echo -e "  - ${BLUE}study${NC}   : Learning, experiments & scratchpads"
 
     echo -e "\n${CYAN}Tips:${NC}"
@@ -143,6 +143,17 @@ while true; do
     NEED_LIST=0
 
     read -e -p "nexa > " input
+    _rc=$?
+    if [ "$_rc" -ne 0 ]; then
+        if [ "$_rc" -gt 128 ]; then
+            # Ctrl-C: cancel the current line, keep the session
+            echo ""
+            continue
+        fi
+        # Ctrl-D / EOF: leave cleanly instead of looping forever
+        echo ""
+        break
+    fi
 
     # If input is not empty, save it to session history
     [[ -n "$input" ]] && history -s -- "$input"

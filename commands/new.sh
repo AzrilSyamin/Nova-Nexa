@@ -367,17 +367,19 @@ EXPRESSEOF
         cd "$PROJECTS_BASE/$CATEGORY"
         mkdir -p "$PROJECT_NAME" && cd "$PROJECT_NAME"
         python3 -m venv .venv
-        source .venv/bin/activate
+        # Use the venv's binaries directly instead of 'source activate':
+        # activation leaks into the caller shell and never deactivates.
+        local VPY="$PWD/.venv/bin/python"
 
         # Ensure pip is available in venv
         # Debian/Ubuntu python3 may not include pip in venv
-        if ! command -v pip >/dev/null 2>&1; then
+        if ! "$VPY" -m pip --version >/dev/null 2>&1; then
             echo -e "  ${YELLOW}Installing pip in venv...${NC}"
             curl -sSL https://bootstrap.pypa.io/get-pip.py -o /tmp/get-pip.py 2>/dev/null || {
                 echo -e "  ${RED}⚠ Could not download pip installer${NC}"
                 return 1
             }
-            python3 /tmp/get-pip.py 2>/dev/null || {
+            "$VPY" /tmp/get-pip.py 2>/dev/null || {
                 echo -e "  ${RED}⚠ pip installation failed${NC}"
                 return 1
             }
@@ -387,12 +389,12 @@ EXPRESSEOF
         case $PY_FRAMEWORK in
             django)
                 echo "Installing Django..."
-                pip install django
+                "$VPY" -m pip install django
                 if [ $? -ne 0 ]; then
                     echo "Error: Failed to install Django"
                     return 1
                 fi
-                django-admin startproject core .
+                "$VPY" -m django startproject core .
                 if [ $? -ne 0 ]; then
                     echo "Error: Failed to create Django project"
                     return 1
@@ -400,7 +402,7 @@ EXPRESSEOF
                 ;;
             flask)
                 echo "Installing Flask..."
-                pip install flask
+                "$VPY" -m pip install flask
                 if [ $? -ne 0 ]; then
                     echo "Error: Failed to install Flask"
                     return 1
@@ -420,7 +422,7 @@ FLASKEOF
                 ;;
             fastapi)
                 echo "Installing FastAPI + Uvicorn..."
-                pip install fastapi uvicorn
+                "$VPY" -m pip install fastapi uvicorn
                 if [ $? -ne 0 ]; then
                     echo "Error: Failed to install FastAPI/Uvicorn"
                     return 1
@@ -501,6 +503,7 @@ PYEOF
     # ══════════════════════════════════════════
     #  GENERATE SSL CERTIFICATE
     # ══════════════════════════════════════════
+    mkdir -p "$CERTS_DIR"
     cd "$CERTS_DIR"
     if [ "$USE_SSL" = true ]; then
         if [ "$WILDCARD" = true ]; then
