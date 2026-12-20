@@ -28,6 +28,8 @@ source "$BASE_DIR/commands/config.sh"
 source "$BASE_DIR/commands/update.sh"
 source "$BASE_DIR/commands/uninstall.sh"
 source "$BASE_DIR/commands/dns.sh"
+source "$BASE_DIR/commands/php.sh"
+source "$BASE_DIR/commands/tools.sh"
 
 # Load user configuration
 NEXA_CONFIG="$HOME/.config/nexa/config.sh"
@@ -56,6 +58,8 @@ nexa_help() {
     printf "  ${CYAN}%-10s${NC} %-40s\n" "settings" "Settings hub: DNS, Update, Hosts sync, Uninstall"
     printf "  ${CYAN}%-10s${NC} %-40s\n" "dns" "DNS / NRPT status, refresh & setup"
     printf "  ${CYAN}%-10s${NC} %-40s\n" "update" "Check & apply updates (version / branch)"
+    printf "  ${MAGENTA}%-10s${NC} %-40s\n" "php" "Manage PHP versions & extensions"
+    printf "  ${MAGENTA}%-10s${NC} %-40s\n" "tools" "Versions dashboard & tool management"
     printf "  ${CYAN}%-10s${NC} %-40s\n" "menu" "Command palette (fzf picker, if installed)"
     printf "  ${WHITE}%-10s${NC} %-40s\n" "list" "Refresh the project list (home screen)"
     printf "  ${WHITE}%-10s${NC} %-40s\n" "clear" "Clear screen and redraw the home screen"
@@ -84,6 +88,8 @@ run_menu() {
             "attach — Attach existing project" \
             "del — Delete a site (site picker)" \
             "settings — DNS, Update, Hosts sync, Uninstall" \
+            "php — PHP versions & extensions" \
+            "tools — Versions dashboard" \
             "list — Refresh project list" \
             "help — Show help" \
             "exit — Exit Nova Nexa"); then
@@ -98,6 +104,8 @@ run_menu() {
         attach*)   run_attachsite ;;   # no args: project/category/settings TUI
         del*)      run_delsite ;;
         settings*) run_settings ;;
+        php*)      run_php ;;
+        tools*)    run_tools ;;
         list*)     NEED_LIST=1 ;;       # redraw handled by main loop
         help*)     nexa_help ;;
         exit*)     echo "Goodbye!"; exit 0 ;;
@@ -115,6 +123,7 @@ run_settings() {
     if ! sel=$(nexa_pick "Settings: " \
             "DNS / NRPT — status, refresh & setup" \
             "Update — version, branch & source" \
+            "PHP & tools — versions, extensions, Composer" \
             "Hosts sync drive letter" \
             "Uninstall Nova Nexa" \
             "Back / Cancel"); then
@@ -124,6 +133,7 @@ run_settings() {
     case $sel in
         DNS*)       run_dns ;;
         Update*)    run_update ;;
+        PHP*)       run_tools ;;
         Hosts*)     run_hosts_sync_dir ;;
         Uninstall*) run_uninstall ;;
         *)          ;;
@@ -189,6 +199,15 @@ while true; do
         update)
             # Informational screen; a successful install execs a restart
             run_update
+            ;;
+        php)
+            run_php "$@"
+            ;;
+        tools)
+            run_tools
+            ;;
+        composer)
+            run_composer "$@"
             ;;
         menu)
             # Commands launched from the palette keep their output on

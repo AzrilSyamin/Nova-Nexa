@@ -23,7 +23,9 @@ Once installed, the `nexa` command gives you an interactive REPL interface to ma
 | `new` | Create a new project (PHP, Laravel, React, Next.js, Vue, Express, Python, Django, Flask, FastAPI) from scratch. Auto-configures SSL, Nginx, and Windows hosts. |
 | `attach` | Attach an existing folder (e.g., cloned from Git) to Nginx and generate SSL certificates instantly. |
 | `del` | Completely delete a project, including its folder, Nginx config, SSL certs, and hosts entry. |
-| `settings` | Settings hub — pick DNS / NRPT, Update, Hosts sync drive, or Uninstall. |
+| `settings` | Settings hub — pick DNS / NRPT, Update, PHP & tools, Hosts sync drive, or Uninstall. |
+| `php` | Manage PHP: list installed versions, install / remove / switch versions, install per-version extensions. |
+| `tools` | Versions dashboard (PHP, nginx, MySQL, Python, Node, Composer, mkcert, dnsmasq, Docker...) with service status and actions. |
 | `menu` | Command palette — fuzzy-pick a command instead of typing it (fzf). |
 | `list` | Refresh the project list (home screen). |
 | `clear` | Clear the screen and redraw the home screen. |
@@ -31,8 +33,11 @@ Once installed, the `nexa` command gives you an interactive REPL interface to ma
 > 💡 The project list (home screen) is redrawn automatically after state-changing actions (`new`, `attach`, `del`). Info commands (`help`, `dns`, `update`) keep their output on screen instead of wiping it — use `list` or `clear` to bring the home screen back.
 
 ### 3. Utility Commands
-- `phpswitch <version>`: Instantly switch the active PHP version for CLI and Composer (e.g., `phpswitch 8.2`); bare `phpswitch` opens a version picker when fzf is installed.
-- `nexa > settings`: hub for DNS/NRPT, Update (version / branch / source), Hosts sync drive, and Uninstall. Each concern has exactly one entry point — `dns` and `update` also work as direct commands.
+- `phpswitch <version>`: Instantly switch the active PHP version for CLI and Composer (e.g., `phpswitch 8.2`); bare `phpswitch` opens a version picker when fzf is installed. The available versions are discovered dynamically, so a newly installed PHP version works immediately.
+- `nexa > php`: version manager — `php list`, `php install [8.5]`, `php remove 8.1`, `php switch 8.3`, `php ext 8.3 [redis]`. Installs come from the packages.sury.org repo with the same standard extension set as the installer.
+- `nexa > composer [version]`: manage the global Composer version — latest stable, LTS, preview, or an exact version.
+- `nexa > tools`: versions dashboard + shortcuts to the PHP and Composer managers.
+- `nexa > settings`: hub for DNS/NRPT, Update (version / branch / source), PHP & tools, Hosts sync drive, and Uninstall. Each concern has exactly one entry point — `dns`, `update`, `php` and `tools` also work as direct commands.
 
 ## ⚙️ Installation
 
