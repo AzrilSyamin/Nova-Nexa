@@ -10,6 +10,14 @@ MAGENTA='\033[0;35m'
 WHITE='\033[1;37m'
 NC='\033[0m'
 
+# Teal accent (Jack's favourite, rgb(81,163,163)): truecolor when the
+# terminal advertises it, nearest 256-colour equivalent otherwise.
+if [ "${COLORTERM:-}" = "truecolor" ] || [ "${COLORTERM:-}" = "24bit" ]; then
+    TEAL='\033[38;2;81;163;163m'
+else
+    TEAL='\033[38;5;73m'
+fi
+
 # ==============================================================================
 # NOVA NEXA UTILITIES
 # Centralized core functions for Nginx, SSL, and Windows Hosts Sync

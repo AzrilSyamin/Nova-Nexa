@@ -28,9 +28,9 @@ Once installed, the `nexa` command gives you an interactive REPL interface to ma
 | `tools` | Versions dashboard (PHP, nginx, MySQL, Python, Node, Composer, mkcert, dnsmasq, Docker...) with service status and actions. |
 | `menu` | Command palette — fuzzy-pick a command instead of typing it (fzf). |
 | `list` | Refresh the project list (home screen). |
-| `clear` | Clear the screen and redraw the home screen. |
+| `clear` | Clear the screen and redraw the dashboard. |
 
-> 💡 The project list (home screen) is redrawn automatically after state-changing actions (`new`, `attach`, `del`). Info commands (`help`, `dns`, `update`) keep their output on screen instead of wiping it — use `list` or `clear` to bring the home screen back.
+> 💡 `nexa` opens with a neofetch-style dashboard (brand, OS/kernel/shell/uptime/CPU/RAM, project counts, NEXA version & source, dnsmasq/nginx status) followed by the project list. Command output (`new`/`attach` instructions, `del` summaries, `help`, `dns`, `update`) stays on screen instead of being wiped — use `list` or `clear` to bring the home screen back.
 
 ### 3. Utility Commands
 - `phpswitch <version>`: Instantly switch the active PHP version for CLI and Composer (e.g., `phpswitch 8.2`); bare `phpswitch` opens a version picker when fzf is installed. The available versions are discovered dynamically, so a newly installed PHP version works immediately.
@@ -69,9 +69,9 @@ unzip nexa.zip && cd Nova-Nexa-testing
 NEXA_BRANCH=testing bash install.sh
 
 # Pinned to a release tag
-curl -L -o nexa.zip https://github.com/azrilsyamin/nova-nexa/archive/refs/tags/v2.8.2.zip
+curl -L -o nexa.zip https://github.com/azrilsyamin/nova-nexa/archive/refs/tags/v2.10.2.zip
 unzip nexa.zip && cd Nova-Nexa-*
-NEXA_BRANCH=v2.8.2 bash install.sh
+NEXA_BRANCH=v2.10.2 bash install.sh
 
 # From a fork (branch names with "/" are supported — URL-encode them in the zip URL)
 curl -L -o nexa.zip https://github.com/yourname/nova-nexa/archive/refs/heads/feature%2Fx.zip
@@ -390,7 +390,7 @@ nexa > new myapp --cat=dev --laravel=11 --wildcard
 
 This generates a single mkcert certificate covering both `myapp.dev.test` and `*.myapp.dev.test`, and adds `*.myapp.dev.test` to the nginx `server_name`. Every first-level subdomain now has valid HTTPS — provided the mkcert root CA is trusted on Windows (one-time setup: [Step 6](#step-6-trust-the-mkcert-root-ca-one-time--required-for-https)).
 
-> **nginx limitation:** `*.example.com` in `server_name` matches only one subdomain level (`a.example.com` yes, `a.b.example.com` no). For deeper nesting, use separate server blocks — outside v2.8.2 scope.
+> **nginx limitation:** `*.example.com` in `server_name` matches only one subdomain level (`a.example.com` yes, `a.b.example.com` no). For deeper nesting, use separate server blocks — outside v2.10.2 scope.
 
 ### Manual refresh (`nexa > settings → DNS / NRPT status & refresh`)
 If `.test` domains stop resolving (e.g. after `wsl --shutdown` without logging out of Windows), run:

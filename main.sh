@@ -16,10 +16,11 @@ fi
 
 # Define the base directory where other scripts live
 BASE_DIR="/opt/nexa"
-NEXA_VERSION="v2.8.2"
+NEXA_VERSION="v2.10.2"
 
 # Import (Source) the functions from other files
 source "$BASE_DIR/commands/list.sh"
+source "$BASE_DIR/commands/dashboard.sh"
 source "$BASE_DIR/commands/new.sh"
 source "$BASE_DIR/commands/attach.sh"
 source "$BASE_DIR/commands/del.sh"
@@ -62,7 +63,7 @@ nexa_help() {
     printf "  ${MAGENTA}%-10s${NC} %-40s\n" "tools" "Versions dashboard & tool management"
     printf "  ${CYAN}%-10s${NC} %-40s\n" "menu" "Command palette (fzf picker, if installed)"
     printf "  ${WHITE}%-10s${NC} %-40s\n" "list" "Refresh the project list (home screen)"
-    printf "  ${WHITE}%-10s${NC} %-40s\n" "clear" "Clear screen and redraw the home screen"
+    printf "  ${WHITE}%-10s${NC} %-40s\n" "clear" "Clear screen and redraw the dashboard"
     printf "  ${WHITE}%-10s${NC} %-40s\n" "help" "Show this help menu"
     printf "  ${WHITE}%-10s${NC} %-40s\n" "exit" "Exit Nova Nexa"
 
@@ -141,11 +142,12 @@ run_settings() {
 }
 
 # Main Loop
-# Smart clear: the project list (home screen) is only redrawn on demand
-# (list/clear) — never automatically. Command output (start instructions
-# after new/attach, del summaries, help text) stays on screen until the
-# user explicitly refreshes, so nothing vanishes before it is read.
-NEED_LIST=1
+# Smart clear: the home screen is only redrawn on demand (list/clear) —
+# never automatically. Command output (start instructions after
+# new/attach, del summaries, help text) stays on screen until the user
+# explicitly refreshes, so nothing vanishes before it is read.
+show_dashboard
+NEED_LIST=0
 while true; do
     if [ "$NEED_LIST" = 1 ]; then
         show_list  # Function from list.sh
@@ -182,11 +184,10 @@ while true; do
         del)
             run_delsite "$@" ;;
         list)
-            # Explicit refresh of the home screen
+            # Explicit refresh of the project list
             NEED_LIST=1 ;;
         clear)
-            clear
-            NEED_LIST=1 ;;
+            show_dashboard ;;
         settings)
             # TUI has its own Back/Cancel — no wait_user, so Esc returns
             # straight to the prompt. Output stays visible; use list/clear
