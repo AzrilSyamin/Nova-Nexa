@@ -9,6 +9,7 @@ run_uninstall() {
     echo -e "  The following will be deleted:"
     echo -e "    - $INSTALL_DIR          (tool files)"
     echo -e "    - $BIN_LINK (CLI symlink)"
+    echo -e "    - /usr/local/bin/phpswitch   (PHP version switcher shim)"
     echo -e "    - $CONFIG_DIR     (your settings)"
     echo -e "\n  ${YELLOW}Note: Your projects in /var/www/projects/ (linked as ~/projects/) will NOT be affected.${NC}"
 
@@ -26,6 +27,13 @@ run_uninstall() {
     if [ -L "$BIN_LINK" ]; then
         echo -n "  Removing CLI symlink...   "
         sudo rm "$BIN_LINK"
+        echo -e "${GREEN}✓${NC}"
+    fi
+
+    # 1b. Remove the phpswitch shim (it only works with nexa installed)
+    if [ -f /usr/local/bin/phpswitch ]; then
+        echo -n "  Removing phpswitch...     "
+        sudo rm -f /usr/local/bin/phpswitch
         echo -e "${GREEN}✓${NC}"
     fi
 

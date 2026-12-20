@@ -69,9 +69,9 @@ unzip nexa.zip && cd Nova-Nexa-testing
 NEXA_BRANCH=testing bash install.sh
 
 # Pinned to a release tag
-curl -L -o nexa.zip https://github.com/azrilsyamin/nova-nexa/archive/refs/tags/v2.10.2.zip
+curl -L -o nexa.zip https://github.com/azrilsyamin/nova-nexa/archive/refs/tags/v2.10.3.zip
 unzip nexa.zip && cd Nova-Nexa-*
-NEXA_BRANCH=v2.10.2 bash install.sh
+NEXA_BRANCH=v2.10.3 bash install.sh
 
 # From a fork (branch names with "/" are supported — URL-encode them in the zip URL)
 curl -L -o nexa.zip https://github.com/yourname/nova-nexa/archive/refs/heads/feature%2Fx.zip
@@ -390,7 +390,7 @@ nexa > new myapp --cat=dev --laravel=11 --wildcard
 
 This generates a single mkcert certificate covering both `myapp.dev.test` and `*.myapp.dev.test`, and adds `*.myapp.dev.test` to the nginx `server_name`. Every first-level subdomain now has valid HTTPS — provided the mkcert root CA is trusted on Windows (one-time setup: [Step 6](#step-6-trust-the-mkcert-root-ca-one-time--required-for-https)).
 
-> **nginx limitation:** `*.example.com` in `server_name` matches only one subdomain level (`a.example.com` yes, `a.b.example.com` no). For deeper nesting, use separate server blocks — outside v2.10.2 scope.
+> **nginx limitation:** `*.example.com` in `server_name` matches only one subdomain level (`a.example.com` yes, `a.b.example.com` no). For deeper nesting, use separate server blocks — outside v2.10.3 scope.
 
 ### Manual refresh (`nexa > settings → DNS / NRPT status & refresh`)
 If `.test` domains stop resolving (e.g. after `wsl --shutdown` without logging out of Windows), run:

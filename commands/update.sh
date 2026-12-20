@@ -101,7 +101,12 @@ run_update() {
             source "$INSTALL_DIR/utils/utils.sh"
             ensure_projects_tree || true
         fi
-        rm -rf "$TEMP_DIR"
+
+        # Refresh the phpswitch shim so it always matches the installed nexa
+        # (silently migrates old standalone copies to the shim).
+        if [ -f "$INSTALL_DIR/script/10_phpswitch.sh" ]; then
+            ( cd "$INSTALL_DIR" && sudo bash script/10_phpswitch.sh --force >/dev/null 2>&1 ) || true
+        fi
 
         rm -rf "$TEMP_DIR"
 
