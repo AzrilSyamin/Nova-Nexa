@@ -146,7 +146,7 @@ run_newsite() {
     # ── Validate category ─────────────────────────────────────────
     if [ -z "$CATEGORY" ]; then
         echo ""
-        echo "Error: --cat is required."
+        nexa_error "--cat is required."
         echo ""
         echo "  --cat=dev      Active development"
         echo "  --cat=stag     Staging / pre-production"
@@ -158,7 +158,7 @@ run_newsite() {
 
     if [[ ! " $VALID_CATEGORIES " =~ " $CATEGORY " ]]; then
         echo ""
-        echo "Error: Invalid category '$CATEGORY'."
+        nexa_error "Invalid category '$CATEGORY'."
         echo "Valid options: dev, stag, study"
         return 1
     fi
@@ -267,7 +267,7 @@ run_newsite() {
     # ── Check project doesn't already exist ──────────────────────
     if [ -d "$PROJECT_DIR" ]; then
         echo ""
-        echo "Error: Project '$PROJECT_NAME' already exists at $PROJECT_DIR"
+        nexa_error "Project '$PROJECT_NAME' already exists at $PROJECT_DIR"
         return 1
     fi
 
@@ -352,7 +352,7 @@ EXPRESSEOF
     esac
 
     if [ $? -ne 0 ]; then
-        echo "Error: Failed to create $JS_FRAMEWORK project"
+        nexa_error "Failed to create $JS_FRAMEWORK project"
         return 1
     fi
 
@@ -391,12 +391,12 @@ EXPRESSEOF
                 echo "Installing Django..."
                 "$VPY" -m pip install django
                 if [ $? -ne 0 ]; then
-                    echo "Error: Failed to install Django"
+                    nexa_error "Failed to install Django"
                     return 1
                 fi
                 "$VPY" -m django startproject core .
                 if [ $? -ne 0 ]; then
-                    echo "Error: Failed to create Django project"
+                    nexa_error "Failed to create Django project"
                     return 1
                 fi
                 ;;
@@ -404,7 +404,7 @@ EXPRESSEOF
                 echo "Installing Flask..."
                 "$VPY" -m pip install flask
                 if [ $? -ne 0 ]; then
-                    echo "Error: Failed to install Flask"
+                    nexa_error "Failed to install Flask"
                     return 1
                 fi
                 cat > app.py << FLASKEOF
@@ -424,7 +424,7 @@ FLASKEOF
                 echo "Installing FastAPI + Uvicorn..."
                 "$VPY" -m pip install fastapi uvicorn
                 if [ $? -ne 0 ]; then
-                    echo "Error: Failed to install FastAPI/Uvicorn"
+                    nexa_error "Failed to install FastAPI/Uvicorn"
                     return 1
                 fi
                 cat > main.py << 'FASTAPIEOF'
@@ -456,7 +456,7 @@ PYEOF
 
         # Verify project was created successfully
         if [ ! -f "$PROJECT_DIR/manage.py" ] && [ ! -f "$PROJECT_DIR/app.py" ] && [ ! -f "$PROJECT_DIR/main.py" ]; then
-            echo "Error: Python project files were not created"
+            nexa_error "Python project files were not created"
             return 1
         fi
 
@@ -477,7 +477,7 @@ PYEOF
         fi
 
         if [ $? -ne 0 ]; then
-            echo "Error: Failed to create Laravel project"
+            nexa_error "Failed to create Laravel project"
             return 1
         fi
 
@@ -554,16 +554,16 @@ PYEOF
             echo ""
             case $JS_FRAMEWORK in
                 react|vue)
-                    echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
-                    echo "     npm run dev -- --host --port ${DEV_PORT}"
+                    nexa_cmd "cd ~/projects/$CATEGORY/$PROJECT_NAME"
+                    nexa_cmd "npm run dev -- --host --port ${DEV_PORT}"
                     ;;
                 next|nuxt)
-                    echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
-                    echo "     npm run dev -- --port ${DEV_PORT}"
+                    nexa_cmd "cd ~/projects/$CATEGORY/$PROJECT_NAME"
+                    nexa_cmd "npm run dev -- --port ${DEV_PORT}"
                     ;;
                 express)
-                    echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
-                    echo "     PORT=${DEV_PORT} node index.js"
+                    nexa_cmd "cd ~/projects/$CATEGORY/$PROJECT_NAME"
+                    nexa_cmd "PORT=${DEV_PORT} node index.js"
                     ;;
             esac
             echo ""
@@ -579,23 +579,23 @@ PYEOF
             echo ""
         elif [ -n "$PY_FRAMEWORK" ]; then
             echo "  ⚡ Start your dev server FIRST, on port ${DEV_PORT}:"
-            echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
+            nexa_cmd "cd ~/projects/$CATEGORY/$PROJECT_NAME"
             case $PY_FRAMEWORK in
                 django)
-                    echo "     source .venv/bin/activate"
-                    echo "     python manage.py runserver 0.0.0.0:${DEV_PORT}"
+                    nexa_cmd "source .venv/bin/activate"
+                    nexa_cmd "python manage.py runserver 0.0.0.0:${DEV_PORT}"
                     ;;
                 flask)
-                    echo "     source .venv/bin/activate"
-                    echo "     flask run --host=0.0.0.0 --port ${DEV_PORT}"
+                    nexa_cmd "source .venv/bin/activate"
+                    nexa_cmd "flask run --host=0.0.0.0 --port ${DEV_PORT}"
                     ;;
                 fastapi)
-                    echo "     source .venv/bin/activate"
-                    echo "     uvicorn main:app --host 0.0.0.0 --port ${DEV_PORT}"
+                    nexa_cmd "source .venv/bin/activate"
+                    nexa_cmd "uvicorn main:app --host 0.0.0.0 --port ${DEV_PORT}"
                     ;;
                 python|*)
-                    echo "     source .venv/bin/activate"
-                    echo "     python main.py"
+                    nexa_cmd "source .venv/bin/activate"
+                    nexa_cmd "python main.py"
                     ;;
             esac
             echo ""

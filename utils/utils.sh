@@ -18,6 +18,18 @@ else
     TEAL='\033[38;5;73m'
 fi
 
+# ── Semantic message helpers ──────────────────────────────────────────
+# Colour must carry meaning, not decoration:
+#   RED    = error   → something failed and the user must act
+#   YELLOW = warning → it works, but check this
+#   GREEN  = success, or a command the user should copy/run
+#   CYAN   = labels / options
+# Plain prose stays uncoloured.
+nexa_error() { echo -e "  ${RED}✗ $*${NC}"; }
+nexa_warn()  { echo -e "  ${YELLOW}⚠ $*${NC}"; }
+nexa_ok()    { echo -e "  ${GREEN}✓ $*${NC}"; }
+nexa_cmd()   { echo -e "     ${GREEN}$*${NC}"; }
+
 # ==============================================================================
 # NOVA NEXA UTILITIES
 # Centralized core functions for Nginx, SSL, and Windows Hosts Sync
@@ -351,9 +363,9 @@ update_windows_hosts() {
         fi
     else
         if [ "$ACTION" = "ADD" ]; then
-            echo "  ⚠ Add manually: $IP $DOMAIN  →  C:\Windows\System32\drivers\etc\hosts"
+            nexa_warn "Add manually: $IP $DOMAIN  →  C:\Windows\System32\drivers\etc\hosts"
         elif [ "$ACTION" = "REMOVE" ]; then
-            echo "  ⚠ Windows bridge not found. Remove manually: $DOMAIN from C:\Windows\System32\drivers\etc\hosts"
+            nexa_warn "Windows bridge not found. Remove manually: $DOMAIN from C:\Windows\System32\drivers\etc\hosts"
         fi
     fi
 }
@@ -376,11 +388,11 @@ refresh_nrpt_via_bridge() {
     local PENDING_FILE="$HOSTS_SYNC_DIR/pending.txt"
     local STATE_FILE="$HOSTS_SYNC_DIR/last-wsl-ip"
 
-    [ -d "$HOSTS_SYNC_DIR" ] || { echo "  ⚠ Bridge folder not found: $HOSTS_SYNC_DIR"; return 1; }
+    [ -d "$HOSTS_SYNC_DIR" ] || { nexa_warn "Bridge folder not found: $HOSTS_SYNC_DIR"; return 1; }
 
     local ip
     ip=$(hostname -I 2>/dev/null | awk '{print $1}')
-    [ -n "$ip" ] || { echo "  ⚠ Could not detect WSL IP."; return 1; }
+    [ -n "$ip" ] || { nexa_warn "Could not detect WSL IP."; return 1; }
 
     echo "$ip" > "$STATE_FILE"
     echo "NRPT $ip" >> "$PENDING_FILE"
@@ -390,18 +402,18 @@ refresh_nrpt_via_bridge() {
 # ── 8. Ensure dnsmasq wildcard config exists & is active ──────────────────
 ensure_dnsmasq_config() {
     if ! command -v dnsmasq &> /dev/null; then
-        echo "  ⚠ dnsmasq not installed. Run installer: script/11_dnsmasq.sh"
+        nexa_warn "dnsmasq not installed. Run installer: script/11_dnsmasq.sh"
         return 1
     fi
     if ! grep -q "address=/dev.test/" /etc/dnsmasq.d/nexa.conf 2>/dev/null; then
-        echo "  ⚠ /etc/dnsmasq.d/nexa.conf missing wildcard entries."
+        nexa_warn "/etc/dnsmasq.d/nexa.conf missing wildcard entries."
         return 1
     fi
     # Check the dnsmasq process directly — works on both systemd and SysV WSL.
     if pgrep -x dnsmasq >/dev/null 2>&1; then
         echo "  ✓ dnsmasq active (wildcard DNS OK)"
     else
-        echo "  ⚠ dnsmasq inactive. Fix: sudo systemctl restart dnsmasq  (or: sudo service dnsmasq restart)"
+        nexa_warn "dnsmasq inactive. Fix: sudo systemctl restart dnsmasq  (or: sudo service dnsmasq restart)"
         return 1
     fi
 }

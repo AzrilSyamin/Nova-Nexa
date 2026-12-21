@@ -161,7 +161,7 @@ fi
     # ── Validate category ─────────────────────────────────────────
     if [ -z "$CATEGORY" ]; then
         echo ""
-        echo "Error: --cat is required."
+        nexa_error "--cat is required."
         echo "  --cat=dev | --cat=stag | --cat=study"
         echo ""
         echo "Example: attach $PROJECT_NAME --cat=dev"
@@ -170,7 +170,7 @@ fi
 
     if [[ ! " $VALID_CATEGORIES " =~ " $CATEGORY " ]]; then
         echo ""
-        echo "Error: Invalid category '$CATEGORY'. Valid: dev, stag, study"
+        nexa_error "Invalid category '$CATEGORY'. Valid: dev, stag, study"
         return 1
     fi
 
@@ -261,7 +261,7 @@ fi
     # ── Check folder exists ───────────────────────────────────────
     if [ ! -d "$PROJECT_DIR" ]; then
         echo ""
-        echo "Error: Folder not found: $PROJECT_DIR"
+        nexa_error "Folder not found: $PROJECT_DIR"
         echo ""
         echo "Make sure your project is at the correct path:"
         echo "  ~/projects/$CATEGORY/$PROJECT_NAME"
@@ -271,7 +271,7 @@ fi
     # ── Check domain not already configured ──────────────────────
     if [ -f "/etc/nginx/sites-available/${DOMAIN}.conf" ]; then
         echo ""
-        echo "Error: Domain '$DOMAIN' is already configured."
+        nexa_error "Domain '$DOMAIN' is already configured."
         echo "  Config: /etc/nginx/sites-available/${DOMAIN}.conf"
         echo ""
         echo "To remove it first, run: del $DOMAIN"
@@ -373,10 +373,10 @@ fi
 
     if [ "$IS_JS" = true ]; then
         echo "  ⚡ Start your dev server FIRST, on port ${DEV_PORT}:"
-        echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
-        echo "     npm run dev -- --host --port ${DEV_PORT}   # Vite (React/Vue)"
-        echo "     npm run dev -- --port ${DEV_PORT}          # Next / Nuxt"
-        echo "     PORT=${DEV_PORT} node index.js            # Express (if it reads PORT)"
+        nexa_cmd "cd ~/projects/$CATEGORY/$PROJECT_NAME"
+        nexa_cmd "npm run dev -- --host --port ${DEV_PORT}   # Vite (React/Vue)"
+        nexa_cmd "npm run dev -- --port ${DEV_PORT}          # Next / Nuxt"
+        nexa_cmd "PORT=${DEV_PORT} node index.js            # Express (if it reads PORT)"
         echo ""
         echo -e "  ${YELLOW}⚠ PORT MUST MATCH: your dev server must listen on port ${DEV_PORT}.${NC}"
         echo -e "  ${YELLOW}  Nginx proxies to 127.0.0.1:${DEV_PORT} — a different port = 502 Bad Gateway.${NC}"
@@ -390,22 +390,22 @@ fi
         echo ""
     elif [ "$IS_PY" = true ]; then
         echo "  ⚡ Start your dev server FIRST, on port ${DEV_PORT}:"
-        echo "     cd ~/projects/$CATEGORY/$PROJECT_NAME"
-        echo "     source .venv/bin/activate"
+        nexa_cmd "cd ~/projects/$CATEGORY/$PROJECT_NAME"
+        nexa_cmd "source .venv/bin/activate"
         case $PY_FRAMEWORK in
             django)
-                echo "     python manage.py runserver 0.0.0.0:${DEV_PORT}" ;;
+                nexa_cmd "python manage.py runserver 0.0.0.0:${DEV_PORT}" ;;
             flask)
-                echo "     flask run --host=0.0.0.0 --port ${DEV_PORT}" ;;
+                nexa_cmd "flask run --host=0.0.0.0 --port ${DEV_PORT}" ;;
             fastapi)
-                echo "     uvicorn main:app --host 0.0.0.0 --port ${DEV_PORT}" ;;
+                nexa_cmd "uvicorn main:app --host 0.0.0.0 --port ${DEV_PORT}" ;;
             python)
-                echo "     python main.py" ;;
+                nexa_cmd "python main.py" ;;
             *)
-                echo "     python manage.py runserver 0.0.0.0:${DEV_PORT}     # Django"
-                echo "     flask run --host=0.0.0.0 --port ${DEV_PORT}       # Flask"
-                echo "     uvicorn main:app --host 0.0.0.0 --port ${DEV_PORT} # FastAPI"
-                echo "     python main.py                                     # Vanilla Python" ;;
+                nexa_cmd "python manage.py runserver 0.0.0.0:${DEV_PORT}     # Django"
+                nexa_cmd "flask run --host=0.0.0.0 --port ${DEV_PORT}       # Flask"
+                nexa_cmd "uvicorn main:app --host 0.0.0.0 --port ${DEV_PORT} # FastAPI"
+                nexa_cmd "python main.py                                     # Vanilla Python" ;;
         esac
         echo ""
         echo -e "  ${YELLOW}⚠ PORT MUST MATCH: your dev server must listen on port ${DEV_PORT}.${NC}"

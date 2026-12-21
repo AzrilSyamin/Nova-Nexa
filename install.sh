@@ -37,7 +37,7 @@ NEXA_REPO="${NEXA_REPO:-azrilsyamin/nova-nexa}"
 NEXA_BRANCH="${NEXA_BRANCH:-main}"
 # Version tags (v1.0.0, v2.1.3-rc1) live under refs/tags, everything else
 # is treated as a branch (refs/heads). This lets users pin to a tag too:
-#   NEXA_BRANCH=v2.10.3 bash install.sh
+#   NEXA_BRANCH=v2.10.4 bash install.sh
 # Branch names containing "/" (e.g. feature/x) are URL-encoded so the
 # GitHub archive endpoint resolves correctly.
 if [[ "$NEXA_BRANCH" =~ ^v[0-9] ]]; then

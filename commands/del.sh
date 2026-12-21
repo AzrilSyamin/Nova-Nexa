@@ -109,7 +109,7 @@ run_delsite() {
             rm -rf "$PROJECT_DIR"
             echo "  ✓ Project folder deleted: $PROJECT_DIR"
         else
-            echo "  ⚠ Project folder not found (may have been deleted already)"
+            nexa_warn "Project folder not found (may have been deleted already)"
         fi
 
         # 3. Remove Nginx symlink
@@ -117,7 +117,7 @@ run_delsite() {
             sudo rm "/etc/nginx/sites-enabled/${DOMAIN}.conf"
             echo "  ✓ Nginx sites-enabled removed"
         else
-            echo "  ⚠ Nginx sites-enabled not found"
+            nexa_warn "Nginx sites-enabled not found"
         fi
 
         # 4. Remove Nginx config
@@ -125,7 +125,7 @@ run_delsite() {
             sudo rm "$CONF"
             echo "  ✓ Nginx sites-available removed"
         else
-            echo "  ⚠ Nginx sites-available not found"
+            nexa_warn "Nginx sites-available not found"
         fi
 
         # 5. Delete SSL certificates (single + wildcard)
@@ -136,7 +136,7 @@ run_delsite() {
         done
         [ "$cert_deleted" = true ] \
             && echo "  ✓ SSL certificates deleted" \
-            || echo "  ⚠ SSL certificates not found"
+            || nexa_warn "SSL certificates not found"
 
         # 6. Queue Windows hosts removal
         update_windows_hosts "REMOVE" "$DOMAIN"
@@ -212,7 +212,7 @@ run_delsite() {
 
         if [ -z "$CATEGORY" ]; then
             echo ""
-            echo "Error: Specify category with --cat or pass the full domain."
+            nexa_error "Specify category with --cat or pass the full domain."
             echo ""
             echo "Examples:"
             echo "  del myapp --cat=dev"
@@ -227,7 +227,7 @@ run_delsite() {
     # ── Verify the site exists ────────────────────────────────────
     if [ ! -f "/etc/nginx/sites-available/${DOMAIN}.conf" ]; then
         echo ""
-        echo "Error: No Nginx config found for '$DOMAIN'."
+        nexa_error "No Nginx config found for '$DOMAIN'."
         show_sites
         return 1
     fi

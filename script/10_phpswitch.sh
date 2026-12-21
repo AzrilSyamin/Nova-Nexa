@@ -33,7 +33,7 @@ sudo bash -c "cat > $PHP_SWITCH_PATH" << 'EOF'
 # nexa-shim: real logic lives in /opt/nexa (auto-updates with Nova Nexa).
 BASE="/opt/nexa"
 [ -f "$BASE/utils/utils.sh" ] || {
-    echo "Nova Nexa not found at $BASE. Reinstall: bash install.sh"
+    echo -e "\033[0;31m✗ Nova Nexa not found at $BASE. Reinstall: bash install.sh\033[0m"
     exit 1
 }
 source "$BASE/utils/utils.sh"
